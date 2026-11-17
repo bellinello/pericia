@@ -1,0 +1,1642 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visualizador Pericial WhatsApp</title>
+<style>
+:root{
+  --app:#eae6df;--panel:#fff;--head:#f0f2f5;--rail:#f0f2f5;--chatbg:#efeae2;--dot:#e2dbd1;
+  --out:#d9fdd3;--in:#fff;--ink:#111b21;--muted:#667781;--accent:#00a884;--accent-ink:#fff;--accent-soft:#d9fdd3;
+  --line:#e9edef;--hover:#f5f6f6;--active:#f0f2f5;--pill:#fff;--pill-ink:#54656f;--mark:#ffe066;--warn-bg:#fff4d6;--warn-ink:#7a5b00;
+  --danger:#c0392b;--input:#f0f2f5;--shadow:0 1px .5px rgba(11,20,26,.13);--flash:#ffe9a8;--bar:#00a884;--bar2:#53bdeb;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --app:#0c1317;--panel:#111b21;--head:#202c33;--rail:#202c33;--chatbg:#0b141a;--dot:#16222a;
+  --out:#005c4b;--in:#202c33;--ink:#e9edef;--muted:#8696a0;--accent:#00a884;--accent-ink:#111b21;--accent-soft:#103529;
+  --line:#222d34;--hover:#202c33;--active:#2a3942;--pill:#182229;--pill-ink:#8696a0;--mark:#8a6d00;--warn-bg:#3a3000;--warn-ink:#ffdf80;
+  --danger:#ff6b5b;--input:#202c33;--shadow:0 1px .5px rgba(0,0,0,.4);--flash:#5a4a00;--bar:#00a884;--bar2:#53bdeb;}}
+:root[data-theme=dark]{
+  --app:#0c1317;--panel:#111b21;--head:#202c33;--rail:#202c33;--chatbg:#0b141a;--dot:#16222a;
+  --out:#005c4b;--in:#202c33;--ink:#e9edef;--muted:#8696a0;--accent:#00a884;--accent-ink:#111b21;--accent-soft:#103529;
+  --line:#222d34;--hover:#202c33;--active:#2a3942;--pill:#182229;--pill-ink:#8696a0;--mark:#8a6d00;--warn-bg:#3a3000;--warn-ink:#ffdf80;
+  --danger:#ff6b5b;--input:#202c33;--shadow:0 1px .5px rgba(0,0,0,.4);--flash:#5a4a00;--bar:#00a884;--bar2:#53bdeb;}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--app);color:var(--ink);font:14px/1.4 "Segoe UI",Helvetica,Arial,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:#027eb5}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+.muted{color:var(--muted)}
+.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;overflow-wrap:anywhere}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:7px 14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.sm{padding:4px 10px;font-size:12px}
+.iconbtn{border:0;background:transparent;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.iconbtn:hover{background:var(--active)}
+.iconbtn.on{color:var(--accent)}
+input.f,select.f,textarea.f{width:100%;border:0;background:var(--input);border-radius:8px;padding:8px 12px;outline:none}
+input.f:focus,select.f:focus,textarea.f:focus{box-shadow:0 0 0 2px var(--accent)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+
+/* ---------- landing ---------- */
+#landing{height:100%;display:flex;padding:16px;overflow:auto;background:linear-gradient(var(--accent) 0 220px,var(--app) 220px)}
+.lcard{margin:auto;background:var(--panel);max-width:760px;width:100%;border-radius:6px;box-shadow:0 17px 50px rgba(11,20,26,.19);padding:40px 48px}
+.lcard h1{font-weight:300;font-size:28px;margin:0 0 6px}
+.lcard p{color:var(--muted)}
+.drop{margin:24px 0;border:2px dashed var(--line);border-radius:12px;padding:32px;text-align:center;transition:.15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;color:var(--muted)}
+.lgrid b{color:var(--ink)}
+#loadlog{margin-top:18px;max-height:220px;overflow:auto;font-size:12px;background:var(--head);border-radius:8px;padding:10px 12px}
+#loadlog div{padding:1px 0}
+#loadlog .err{color:var(--danger)}
+#loadlog .warn{color:var(--warn-ink)}
+
+/* ---------- shell ---------- */
+#app{height:100%;display:grid;grid-template-columns:64px minmax(300px,30%) minmax(0,1fr) auto;max-width:1700px;margin:0 auto;background:var(--panel);box-shadow:0 6px 18px rgba(11,20,26,.05)}
+.rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:4px}
+.rail .sp{flex:1}
+.rail .iconbtn{position:relative}
+.rail .iconbtn.on{background:var(--active);color:var(--ink)}
+.rail .iconbtn[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:48px;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--panel);font-size:12px;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:50;pointer-events:none}
+.side{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel)}
+.sidehead{padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sidehead h2{margin:0;font-size:22px;font-weight:700}
+.sidebody{flex:1;min-height:0;overflow:auto}
+.sidepad{padding:6px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:4px 14px 8px}
+.chip{border:0;background:var(--head);color:var(--muted);border-radius:16px;padding:5px 12px;font-size:13px}
+.chip.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.searchbox{margin:0 14px 6px;position:relative}
+.searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted)}
+.searchbox input{padding-left:38px}
+
+.citem{display:flex;gap:12px;align-items:center;padding:0 0 0 14px;cursor:pointer;height:72px}
+.citem:hover{background:var(--hover)}
+.citem.on{background:var(--active)}
+.cbody{flex:1;min-width:0;height:100%;border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;padding-right:14px}
+.crow{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cname{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdate{font-size:12px;color:var(--muted);flex:none}
+.cprev{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:var(--head);color:var(--muted);border-radius:10px;font-size:11px;padding:1px 7px;flex:none}
+.av{width:49px;height:49px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:17px;flex:none;user-select:none}
+.av.sm{width:40px;height:40px;font-size:15px}
+.av svg{width:26px;height:26px}
+
+.main{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel)}
+.mhead{height:60px;flex:none;background:var(--head);display:flex;align-items:center;gap:12px;padding:0 16px;border-left:1px solid var(--line)}
+.mhead .ttl{flex:1;min-width:0;cursor:pointer}
+.mhead .ttl b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mhead .ttl small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbody{flex:1;min-height:0;overflow:auto}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:40px;max-width:520px}
+.empty h3{font-weight:300;font-size:28px;color:var(--ink);margin:12px 0}
+.notice{background:var(--warn-bg);color:var(--warn-ink);font-size:12px;padding:6px 16px}
+
+/* ---------- conversa ---------- */
+.chatwrap{flex:1;min-height:0;display:flex;flex-direction:column;background-color:var(--chatbg);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px),radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:26px 26px;background-position:0 0,13px 13px}
+.insearch{display:flex;gap:6px;align-items:center;padding:8px 16px;background:var(--head);border-top:1px solid var(--line)}
+.insearch input{flex:1}
+#msgs{flex:1;min-height:0;overflow:auto;padding:12px 6% 20px}
+.day{text-align:center;margin:12px 0 8px;position:sticky;top:4px;z-index:2}
+.day span{background:var(--pill);color:var(--pill-ink);font-size:12.5px;padding:5px 12px;border-radius:8px;box-shadow:var(--shadow);text-transform:uppercase}
+.row{display:flex;margin:2px 0}
+.row.out{justify-content:flex-end}
+.row.sys{justify-content:center}
+.bub{position:relative;max-width:min(65%,560px);background:var(--in);border-radius:8px;padding:6px 7px 8px 9px;box-shadow:var(--shadow);cursor:pointer;overflow-wrap:anywhere}
+.row.out .bub{background:var(--out)}
+.row.first.in .bub{border-top-left-radius:0}
+.row.first.out .bub{border-top-right-radius:0}
+.row.first.in .bub::before{content:"";position:absolute;left:-8px;top:0;border:8px solid transparent;border-top-color:var(--in);border-right-color:var(--in);border-width:0 8px 10px 0}
+.row.first.out .bub::before{content:"";position:absolute;right:-8px;top:0;border:8px solid transparent;border-top-color:var(--out);border-left-color:var(--out);border-width:0 0 10px 8px}
+.row.first{margin-top:10px}
+.row.sys .bub{background:var(--pill);color:var(--pill-ink);font-size:12.5px;max-width:80%;text-align:center;padding:5px 12px}
+.bub.flash{animation:flash 2.4s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--flash)}100%{box-shadow:var(--shadow)}}
+.snd{font-size:12.8px;font-weight:600;margin-bottom:2px}
+.txt{white-space:pre-wrap;font-size:14.2px}
+.meta{float:right;margin:6px 0 -5px 10px;font-size:11px;color:var(--muted);display:inline-flex;gap:3px;align-items:center;position:relative;top:2px}
+.meta .tick{color:#53bdeb}
+.meta .warn{color:var(--danger)}
+.bk{color:#e5a000}
+.att{margin:2px 0 4px;border-radius:6px;overflow:hidden}
+.att img{display:block;width:auto;height:auto;max-width:min(330px,100%);max-height:330px;min-width:80px;min-height:60px;object-fit:cover;border-radius:6px;cursor:zoom-in;background:rgba(0,0,0,.06)}
+.att video{display:block;width:330px;max-width:100%;border-radius:6px;background:#000}
+.att audio{width:280px;max-width:100%;display:block}
+.attfile{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.05);padding:10px;border-radius:6px;font-size:13px}
+.attmiss{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.05);padding:10px;border-radius:6px;font-size:12.5px;color:var(--muted)}
+.attmiss b{color:var(--ink);font-weight:500}
+.cap{font-size:11px;color:var(--muted);margin-top:2px}
+.loadmore{text-align:center;margin:8px}
+
+/* ---------- drawer ---------- */
+.drawer{width:380px;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.drawer .mhead{border-left:0}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12.5px;padding:12px 16px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.sec{padding:12px 16px;border-bottom:8px solid var(--app)}
+.sec h4{margin:0 0 8px;font-weight:500;color:var(--accent);font-size:13px}
+
+/* ---------- busca ---------- */
+.res{padding:10px 18px;border-bottom:1px solid var(--line);cursor:pointer}
+.res:hover{background:var(--hover)}
+.res .top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted)}
+.res .top b{color:var(--ink);font-weight:600}
+.res .t{margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:5.6em;overflow:hidden}
+.tag{display:inline-block;font-size:11px;background:var(--head);color:var(--muted);border-radius:4px;padding:0 6px;margin-right:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fgrid .w{grid-column:span 2}
+.flabel{font-size:12px;color:var(--muted);margin:2px 0 -4px}
+
+/* ---------- mídias ---------- */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;padding:14px 18px}
+.mcard{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:var(--panel);display:flex;flex-direction:column}
+.mcard:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mprev{height:130px;background:var(--head);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
+.mprev img{width:100%;height:100%;object-fit:cover}
+.mprev svg{width:40px;height:40px}
+.minfo{padding:6px 8px;font-size:11.5px;color:var(--muted)}
+.minfo b{display:block;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lightbox{position:fixed;inset:0;background:rgba(11,20,26,.92);z-index:100;display:grid;grid-template-columns:1fr 360px}
+#lightbox .stage{display:grid;place-items:center;min-width:0;min-height:0;padding:20px;position:relative}
+#lightbox .stage img,#lightbox .stage video{max-width:100%;max-height:calc(100vh - 40px)}
+#lightbox .lbinfo{background:var(--panel);overflow:auto}
+#lightbox .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);color:#fff;border:0;width:44px;height:44px;border-radius:50%;font-size:22px}
+
+/* ---------- análise ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:16px 18px}
+.card{background:var(--head);border-radius:10px;padding:12px 14px}
+.card small{display:block;color:var(--muted);font-size:12px}
+.card b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;padding:0 18px 18px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panel h4{margin:0 0 2px;font-size:14px;font-weight:600}
+.panel .sub{font-size:12px;color:var(--muted);margin-bottom:8px}
+.hbar{display:grid;grid-template-columns:minmax(80px,38%) 1fr auto;gap:8px;align-items:center;font-size:12.5px;padding:2px 0}
+.hbar .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar .tr{height:12px;background:var(--head);border-radius:3px;overflow:hidden}
+.hbar .fl{height:100%;background:var(--bar);border-radius:3px}
+.hbar .v{font-variant-numeric:tabular-nums;color:var(--muted);min-width:42px;text-align:right}
+.hbar.click{cursor:pointer}
+.hbar.click:hover .lb{color:var(--accent)}
+.vbars{display:flex;align-items:flex-end;gap:2px;height:150px;padding-top:6px}
+.vbars div{flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:1px;position:relative}
+.vbars div:hover{background:var(--bar2)}
+.vlabels{display:flex;gap:2px;font-size:10px;color:var(--muted);margin-top:3px}
+.vlabels span{flex:1;text-align:center;overflow:hidden;white-space:nowrap}
+.heat{display:grid;grid-template-columns:34px repeat(24,1fr);gap:2px;font-size:10px;color:var(--muted)}
+.heat i{display:block;aspect-ratio:1;border-radius:2px;background:var(--bar)}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.words button{border:0;background:var(--head);border-radius:14px;padding:3px 10px;font-size:12.5px}
+.words button:hover{background:var(--accent-soft)}
+.words button small{color:var(--muted)}
+
+/* ---------- tabelas ---------- */
+.tbl{border-collapse:collapse;width:100%;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{position:sticky;top:0;background:var(--head);font-weight:600;z-index:1}
+.tbl td{overflow-wrap:anywhere;max-width:520px}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:var(--hover)}
+.ok{color:#1a9e5c}.bad{color:var(--danger)}
+.sqlbox{padding:12px 18px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.sqlbox textarea{font-family:Consolas,monospace;font-size:13px;min-height:110px;resize:vertical}
+.tlist div{padding:6px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.tlist div:hover{background:var(--hover)}
+
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:8px;z-index:200;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:150;display:grid;place-items:center}
+#busy div{background:var(--panel);padding:18px 26px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+
+.back{display:none!important}
+@media (max-width:1250px){
+  .drawer{position:fixed;top:0;right:0;bottom:0;z-index:60;box-shadow:-6px 0 24px rgba(11,20,26,.25);max-width:100vw}
+}
+@media (max-width:900px){
+  #app{grid-template-columns:56px 1fr}
+  #app .main{display:none}
+  #app.detail .side{display:none}
+  #app.detail .main{display:flex}
+  .drawer{position:fixed;inset:0;width:auto;z-index:60}
+  .lcard{padding:24px 16px}.lgrid{grid-template-columns:1fr}
+  #lightbox{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  #lightbox .lbinfo{max-height:40vh}
+  .bub{max-width:88%}
+  #msgs{padding:10px 10px 20px}
+  .panels{grid-template-columns:1fr;padding:0 10px 14px}
+  .back{display:grid!important}
+}
+@media print{body{overflow:visible}}
+</style>
+</head>
+<body>
+
+<!-- ===================== TELA INICIAL ===================== -->
+<section id="landing">
+  <div class="lcard">
+    <h1>Visualizador Pericial de WhatsApp</h1>
+    <p>Abra a pasta extraída do aparelho. A ferramenta localiza os bancos SQLite do WhatsApp e a pasta de mídias, e monta as conversas com a aparência do aplicativo, com busca, análise e marcação de evidências.</p>
+    <div class="drop" id="drop">
+      <svg class="i" style="width:46px;height:46px;color:var(--accent)" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 11l2.5 2.5"/></svg>
+      <p style="margin:10px 0 16px">Arraste a pasta para cá ou</p>
+      <button class="btn primary" id="pickBtn">Selecionar pasta</button>
+      <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+    </div>
+    <div class="lgrid">
+      <div><b>iOS</b><br>ChatStorage.sqlite, ContactsV2.sqlite (ou Contacts.sqlite) e a pasta <i>Message/Media</i>.</div>
+      <div><b>Android</b><br>msgstore.db (esquema novo ou legado), wa.db e a pasta <i>Media</i> (WhatsApp Images, Voice Notes…).</div>
+      <div><b>Somente leitura</b><br>Os arquivos são lidos para a memória do navegador. Nada é gravado na pasta nem enviado pela rede.</div>
+      <div><b>Integridade</b><br>SHA-256 dos bancos é calculado na abertura. Um <i>manifesto_integridade.json</i> na pasta é conferido automaticamente.</div>
+    </div>
+    <div id="loadlog" hidden></div>
+  </div>
+</section>
+
+<!-- ===================== APLICAÇÃO ===================== -->
+<div id="app" hidden>
+  <nav class="rail" id="rail">
+    <button class="iconbtn on" data-view="chats" data-tip="Conversas"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7z"/></svg></button>
+    <button class="iconbtn" data-view="search" data-tip="Busca global"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+    <button class="iconbtn" data-view="media" data-tip="Mídias"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg></button>
+    <button class="iconbtn" data-view="stats" data-tip="Análise"><svg class="i" viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg></button>
+    <button class="iconbtn" data-view="contacts" data-tip="Contatos"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></button>
+    <button class="iconbtn" data-view="marks" data-tip="Marcações / relatório"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 4h11v16l-5.5-4-5.5 4z"/></svg></button>
+    <button class="iconbtn" data-view="sql" data-tip="Banco de dados (SQL)"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/></svg></button>
+    <button class="iconbtn" data-view="sources" data-tip="Fontes e integridade"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></button>
+    <div class="sp"></div>
+    <button class="iconbtn" id="tzBtn" data-tip="Fuso: horário local do computador"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></button>
+    <button class="iconbtn" id="themeBtn" data-tip="Tema claro/escuro"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <button class="iconbtn" id="closeBtn" data-tip="Abrir outra pasta"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg></button>
+  </nav>
+
+  <aside class="side" id="side"></aside>
+  <main class="main" id="main"></main>
+  <aside class="drawer" id="drawer" hidden></aside>
+</div>
+
+<div id="lightbox" hidden></div>
+<div id="busy" hidden><div id="busyMsg">Processando…</div></div>
+<div id="toast" hidden></div>
+
+<!--SQLJS-->
+<script src="../vendor/sql-wasm.js"></script>
+<script src="../vendor/sql-wasm.b64.js"></script>
+<!--/SQLJS-->
+<script>
+"use strict";
+const VERSION = '1.0.0';
+const APPLE_EPOCH_MS = 978307200000;
+const WA_MIN_MS = Date.UTC(2009, 0, 1);   // WhatsApp não existia antes de 2009
+
+/* ======================================================================
+   Utilidades
+   ====================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = n => Number(n || 0).toLocaleString('pt-BR');
+const pct = (a, b) => b ? (100 * a / b).toFixed(1).replace('.', ',') + '%' : '–';
+function fmtSize(b) { if (b == null || b === '') return '–'; b = Number(b); const u = ['B','KB','MB','GB']; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return (i ? b.toFixed(1).replace('.', ',') : b) + ' ' + u[i]; }
+function baseName(p) { return String(p || '').replace(/\\/g, '/').split('/').pop(); }
+function extOf(p) { const b = baseName(p); const i = b.lastIndexOf('.'); return i > 0 ? b.slice(i + 1).toLowerCase() : ''; }
+function fold(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, ms); }
+function busy(on, msg) { $('#busy').hidden = !on; if (msg) $('#busyMsg').textContent = msg; }
+const tick = () => new Promise(r => setTimeout(r, 0));
+function download(name, content, type = 'text/plain;charset=utf-8') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+const toCSV = rows => '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n');
+function hashColor(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; const pal = ['#06cf9c','#25d366','#53bdeb','#a5b337','#ff7eb6','#7f66ff','#fa6533','#c4532d','#d3396d','#02a698','#1f7aec','#f79e41']; return pal[Math.abs(h) % pal.length]; }
+function initials(n) { const w = String(n || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean); if (!w.length) return '#'; return ((w[0][0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+const ICON_GROUP = '<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.4"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M14.5 14.6c2.6-.4 5 .9 5.8 4.4"/></svg>';
+function avatar(name, isGroup, cls = '') { return `<div class="av ${cls}" style="background:${hashColor(name)}">${isGroup ? ICON_GROUP : esc(initials(name))}</div>`; }
+const ICON_FILE = '<svg class="i" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/></svg>';
+const ICON_AUDIO = '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/></svg>';
+const ICON_VIDEO = '<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg>';
+const ICON_IMG = '<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>';
+const ICON_MISS = '<svg class="i" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 12.5l5 5M14.5 12.5l-5 5"/></svg>';
+const ICON_SEARCH = '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>';
+const ICON_INFO = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>';
+const ICON_CLOSE = '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const ICON_BACK = '<svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const ICON_DL = '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>';
+const ICON_UP = '<svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>';
+const ICON_DOWN = '<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+const ICON_MARK = '<svg class="i" viewBox="0 0 24 24"><path d="M6.5 4h11v16l-5.5-4-5.5 4z"/></svg>';
+
+/* ---------- datas / fuso ---------- */
+const prefs = loadPrefs();
+function loadPrefs() { try { return Object.assign({tz: 'local', theme: ''}, JSON.parse(localStorage.getItem('wa-pericial-prefs') || '{}')); } catch { return {tz: 'local', theme: ''}; } }
+function savePrefs() { try { localStorage.setItem('wa-pericial-prefs', JSON.stringify(prefs)); } catch {} }
+const isUTC = () => prefs.tz === 'utc';
+function parts(ts) {
+  const d = new Date(ts);
+  return isUTC()
+    ? {y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds(), wd: d.getUTCDay()}
+    : {y: d.getFullYear(), mo: d.getMonth(), d: d.getDate(), h: d.getHours(), mi: d.getMinutes(), s: d.getSeconds(), wd: d.getDay()};
+}
+const p2 = n => String(n).padStart(2, '0');
+function fmtDT(ts, sec = true) { if (ts == null || !isFinite(ts)) return '—'; const p = parts(ts); return `${p2(p.d)}/${p2(p.mo + 1)}/${p.y} ${p2(p.h)}:${p2(p.mi)}${sec ? ':' + p2(p.s) : ''}`; }
+function fmtD(ts) { if (ts == null || !isFinite(ts)) return '—'; const p = parts(ts); return `${p2(p.d)}/${p2(p.mo + 1)}/${p.y}`; }
+function fmtT(ts) { if (ts == null || !isFinite(ts)) return '--:--'; const p = parts(ts); return `${p2(p.h)}:${p2(p.mi)}`; }
+function dayKey(ts) { if (ts == null || !isFinite(ts)) return 'sem-data'; const p = parts(ts); return `${p.y}-${p2(p.mo + 1)}-${p2(p.d)}`; }
+const WD = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const WDS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function dayLabel(ts) { if (ts == null || !isFinite(ts)) return 'Data inválida'; const p = parts(ts); return `${WD[p.wd]}, ${p2(p.d)}/${p2(p.mo + 1)}/${p.y}`; }
+function tzLabel() { if (isUTC()) return 'UTC'; const off = -new Date().getTimezoneOffset(); return 'local (UTC' + (off >= 0 ? '+' : '-') + p2(Math.floor(Math.abs(off) / 60)) + ':' + p2(Math.abs(off) % 60) + ')'; }
+function dateInputToMs(v, endOfDay) { if (!v) return null; const [y, m, d] = v.split('-').map(Number); const a = [y, m - 1, d, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0]; return isUTC() ? Date.UTC(...a) : new Date(...a).getTime(); }
+const tsValid = ts => ts != null && isFinite(ts) && ts >= WA_MIN_MS && ts <= Date.now() + 86400000;
+
+/* ---------- busca: regex tolerante a acentos ---------- */
+const ACC = {a:'[aáàâãäå]', e:'[eéèêë]', i:'[iíìîï]', o:'[oóòôõö]', u:'[uúùûü]', c:'[cç]', n:'[nñ]'};
+function buildRe(q, {regex = false, word = false} = {}) {
+  q = String(q || '').trim(); if (!q) return null;
+  let src = regex ? q : [...fold(q)].map(ch => ACC[ch] || ch.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&')).join('');
+  if (word) src = `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])`;
+  return new RegExp(src, 'giu');
+}
+function reTest(re, s) { if (!s) return false; re.lastIndex = 0; return re.test(s); }
+function hl(text, re) {
+  text = String(text ?? ''); if (!re) return esc(text);
+  let out = '', last = 0; re.lastIndex = 0;
+  for (const m of text.matchAll(re)) { if (!m[0]) continue; out += esc(text.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>'; last = m.index + m[0].length; }
+  return out + esc(text.slice(last));
+}
+
+/* ======================================================================
+   Estado
+   ====================================================================== */
+const S = {
+  rootName: '', files: [], sources: [], dbs: [], log: [],
+  chats: [], chatMap: new Map(), msgs: [], contacts: [], contactByJid: new Map(),
+  media: [], mediaByBase: new Map(), mediaByPath: new Map(), missingRefs: [], thumbs: [],
+  manifest: null, marks: new Map(), marksKey: '', caseInfo: {caso: '', perito: '', obs: ''},
+  view: 'chats', chat: null, chatFilter: 'all', chatSort: 'recent',
+  lastResults: [], searchRe: null, mediaList: [], statsScope: '', loadedAt: null,
+};
+const urlCache = new Map();
+function entryById(id) { id = String(id); return id.startsWith('t') ? S.thumbs[+id.slice(1)] : S.media[+id]; }
+// Miniatura gravada dentro do banco (não é o arquivo original): vira um item "virtual" de mídia.
+function attachThumb(m, bytes, label) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 50) return;
+  const isPng = bytes[0] === 0x89 && bytes[1] === 0x50, isWebp = bytes[8] === 0x57 && bytes[9] === 0x45;
+  const ext = isPng ? 'png' : isWebp ? 'webp' : 'jpg';
+  const t = {idx: 't' + S.thumbs.length, thumb: true, path: label, name: `miniatura_${S.dbs[m.src].name}_${m.table}_${m.id}.${ext}`, ext, kind: 'image', size: bytes.length, mtime: null,
+    file: new Blob([bytes], {type: isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg'}), msgs: [m.k], sha256: null, manifest: null, msgKind: m.kind};
+  S.thumbs.push(t);
+  let a = m.media.find(x => !(x.lat && x.lon && !x.path));
+  if (!a) { a = {path: '', title: '', match: 'sem caminho', entry: null}; m.media.push(a); }
+  a.thumbEntry = t;
+}
+function orphanThumb(d, bytes, label) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 50) return;
+  S.thumbs.push({idx: 't' + S.thumbs.length, thumb: true, path: label, name: `miniatura_${d.name}_${S.thumbs.length}.jpg`, ext: 'jpg', kind: 'image', size: bytes.length, mtime: null,
+    file: new Blob([bytes], {type: 'image/jpeg'}), msgs: [], sha256: null, manifest: null});
+}
+function fileUrl(entry) { if (!entry) return ''; let u = urlCache.get(entry); if (!u) { u = URL.createObjectURL(entry.file); urlCache.set(entry, u); } return u; }
+function logLine(msg, level = 'info') { S.log.push({at: new Date().toISOString(), level, msg}); const el = $('#loadlog'); if (el) { el.hidden = false; el.insertAdjacentHTML('beforeend', `<div class="${level}">${esc(msg)}</div>`); el.scrollTop = el.scrollHeight; } }
+
+/* ======================================================================
+   Seleção de pasta
+   ====================================================================== */
+$('#pickBtn').onclick = () => $('#dirInput').click();
+$('#dirInput').onchange = e => {
+  const list = [...e.target.files];
+  if (!list.length) return;
+  const root = (list[0].webkitRelativePath || '').split('/')[0];
+  loadFiles(list.map(f => ({path: (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name, file: f})), root);
+  e.target.value = '';
+};
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', async e => {
+  e.preventDefault(); drop.classList.remove('over');
+  const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const out = [];
+  async function walk(entry) {
+    if (entry.isFile) { const f = await new Promise((res, rej) => entry.file(res, rej)); out.push({path: entry.fullPath.replace(/^\/+/, ''), file: f}); }
+    else if (entry.isDirectory) { const rd = entry.createReader(); let batch; do { batch = await new Promise((res, rej) => rd.readEntries(res, rej)); for (const c of batch) await walk(c); } while (batch.length); }
+  }
+  for (const en of entries) await walk(en);
+  let root = '';
+  if (entries.length === 1 && entries[0].isDirectory) { root = entries[0].name; out.forEach(o => o.path = o.path.split('/').slice(1).join('/')); }
+  loadFiles(out, root || 'arquivos');
+});
+
+/* ======================================================================
+   Carregamento
+   ====================================================================== */
+let SQLP = null;
+function getSQL() {
+  if (!SQLP) {
+    const cfg = {};
+    if (window.SQL_WASM_B64) { const bin = atob(window.SQL_WASM_B64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); cfg.wasmBinary = u; }
+    else cfg.locateFile = f => 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/' + f;
+    SQLP = initSqlJs(cfg);
+  }
+  return SQLP;
+}
+const DB_EXT = new Set(['sqlite', 'sqlite3', 'db', 'sqlitedb', 'storedata', '']);
+const KIND_BY_EXT = {
+  image: 'jpg jpeg png gif webp heic heif bmp tif tiff thumb'.split(' '),
+  video: 'mp4 mov m4v 3gp avi mkv webm'.split(' '),
+  audio: 'opus ogg oga mp3 aac m4a wav amr caf flac'.split(' '),
+  document: 'pdf doc docx xls xlsx ppt pptx txt rtf csv zip rar 7z vcf apk odt ods json xml html htm key pages numbers'.split(' '),
+};
+const kindByExt = {}; for (const [k, l] of Object.entries(KIND_BY_EXT)) l.forEach(e => kindByExt[e] = k);
+const MIME = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/mp4','3gp':'video/3gpp',opus:'audio/ogg',ogg:'audio/ogg',mp3:'audio/mpeg',aac:'audio/aac',m4a:'audio/mp4',wav:'audio/wav',pdf:'application/pdf'};
+
+async function sha256(buf) {
+  if (!(crypto && crypto.subtle)) return null;
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function isSqlite(file) {
+  if (file.size < 512) return false;
+  const b = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  return String.fromCharCode(...b.slice(0, 15)) === 'SQLite format 3';
+}
+
+async function loadFiles(list, rootName) {
+  resetState();
+  S.rootName = rootName; S.files = list; S.loadedAt = new Date();
+  $('#loadlog').innerHTML = '';
+  logLine(`Pasta "${rootName}": ${nf(list.length)} arquivo(s).`);
+  try {
+    const SQL = await getSQL();
+    // 1) bancos SQLite
+    const byPath = new Map(list.map(e => [e.path.toLowerCase(), e]));
+    for (const e of list) {
+      const ext = extOf(e.path), bn = baseName(e.path).toLowerCase();
+      if (/-(wal|shm|journal)$/.test(bn)) continue;
+      if (!DB_EXT.has(ext) || kindByExt[ext]) continue;
+      if (ext === '' && e.path.split('/').length > 3) continue; // evita abrir milhares de arquivos sem extensão em subpastas de mídia
+      if (!(await isSqlite(e.file))) continue;
+      logLine(`Lendo banco ${e.path} (${fmtSize(e.file.size)})…`);
+      await tick();
+      const buf = await e.file.arrayBuffer();
+      const hash = await sha256(buf);
+      let db;
+      try { db = new SQL.Database(new Uint8Array(buf)); }
+      catch (err) { logLine(`Falha ao abrir ${e.path}: ${err.message}`, 'err'); continue; }
+      const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")[0]?.values.map(r => r[0]) || [];
+      const tset = new Set(tables.map(t => t.toLowerCase()));
+      let kind = 'outro';
+      if (tset.has('zwamessage') && tset.has('zwachatsession')) kind = 'ios-chat';
+      else if (tset.has('zwaaddressbookcontact') || (tset.has('zwacontact') && tset.has('zwaphone'))) kind = 'ios-contacts';
+      else {
+        // Bancos Android em transição têm as duas estruturas; usa a que de fato tem mensagens.
+        const count = t => { try { return db.exec(`SELECT COUNT(*) FROM "${t}"`)[0].values[0][0]; } catch { return 0; } };
+        const newRows = tset.has('message') && tset.has('chat') && tset.has('jid') ? count('message') : -1;
+        const oldRows = tset.has('messages') && colsOf(db, 'messages').has('key_remote_jid') ? count('messages') : -1;
+        if (newRows >= 0 || oldRows >= 0) {
+          kind = oldRows > newRows ? 'android-legacy' : 'android-chat';
+          if (newRows >= 0 && oldRows >= 0) logLine(`  Esquema Android misto: "message" com ${nf(newRows)} linha(s), "messages" (legado) com ${nf(oldRows)}. Usando ${kind === 'android-legacy' ? '"messages"' : '"message"'}.`, 'warn');
+        }
+      }
+      if (kind === 'outro' && tset.has('wa_contacts')) kind = 'android-contacts';
+      const wal = byPath.get((e.path + '-wal').toLowerCase());
+      const src = {idx: S.dbs.length, path: e.path, name: baseName(e.path), size: e.file.size, mtime: e.file.lastModified, sha256: hash, kind, tables, db, wal: wal ? {path: wal.path, size: wal.file.size} : null};
+      S.dbs.push(src);
+      logLine(`  → ${kindLabel(kind)} · ${tables.length} tabela(s) · SHA-256 ${hash ? hash.slice(0, 16) + '…' : 'indisponível'}`);
+      if (wal && wal.file.size > 0) logLine(`  ⚠ Existe ${wal.path} (${fmtSize(wal.file.size)}) não consolidado. Registros pendentes no WAL NÃO são lidos por esta ferramenta.`, 'warn');
+    }
+    if (!S.dbs.length) { logLine('Nenhum banco SQLite encontrado na pasta.', 'err'); return; }
+
+    // 2) índice de mídias
+    const isManifest = p => /manifest[a-z_-]*\.json$/i.test(baseName(p));
+    for (const e of list) {
+      const ext = extOf(e.path);
+      if (isManifest(e.path) || /^(readme|leia-?me)[^/]*$/i.test(e.path)) continue;
+      if (S.dbs.some(d => d.path === e.path) || /-(wal|shm|journal)$/i.test(e.path)) continue;
+      const kind = kindByExt[ext] || 'other';
+      if (kind === 'other' && !/(^|\/)(media|message|whatsapp)/i.test(e.path)) continue; // arquivos soltos fora da árvore de mídia
+      const m = {idx: S.media.length, path: e.path, name: baseName(e.path), ext, kind, size: e.file.size, mtime: e.file.lastModified, file: e.file, msgs: [], sha256: null, manifest: null};
+      S.media.push(m);
+      S.mediaByPath.set(e.path.toLowerCase(), m);
+      const b = m.name.toLowerCase();
+      if (!S.mediaByBase.has(b)) S.mediaByBase.set(b, []);
+      S.mediaByBase.get(b).push(m);
+    }
+    logLine(`Índice de mídia: ${nf(S.media.length)} arquivo(s).`);
+
+    // 3) manifesto
+    const man = list.find(e => isManifest(e.path));
+    if (man) { try { S.manifest = {path: man.path, data: JSON.parse(await man.file.text())}; logLine(`Manifesto encontrado: ${man.path}`); applyManifest(); } catch (err) { logLine('Manifesto inválido: ' + err.message, 'warn'); } }
+
+    // 4) contatos, depois conversas
+    for (const d of S.dbs) if (d.kind === 'ios-contacts' || d.kind === 'android-contacts') parseContacts(d);
+    for (const d of S.dbs) if (d.kind === 'ios-chat' || d.kind === 'ios-contacts') parsePushNames(d);
+    for (const d of S.dbs) {
+      busy(true, `Processando ${d.name}…`); await tick();
+      if (d.kind === 'ios-chat') parseIOS(d);
+      else if (d.kind === 'android-chat') parseAndroid(d);
+      else if (d.kind === 'android-legacy') parseAndroidLegacy(d);
+    }
+    busy(false);
+    finalize();
+    logLine(`Pronto: ${nf(S.chats.length)} conversa(s), ${nf(S.msgs.length)} mensagem(ns), ${nf(S.contacts.length)} contato(s).`);
+    if (!S.msgs.length) logLine('Nenhuma tabela de mensagens do WhatsApp reconhecida. Use a aba Banco de dados (SQL) para inspecionar.', 'warn');
+    openApp();
+  } catch (err) {
+    busy(false); console.error(err); logLine('Erro: ' + err.message, 'err');
+  }
+}
+function resetState() {
+  for (const u of urlCache.values()) URL.revokeObjectURL(u); urlCache.clear();
+  for (const d of S.dbs) try { d.db.close(); } catch {}
+  pushNames.clear(); SF.chat = ''; SF.inv = false; MF.chat = ''; MF.status = ''; MF.kind = ''; sqlDb = 0; S.statsScope = '';
+  Object.assign(S, {files: [], sources: [], dbs: [], log: [], chats: [], chatMap: new Map(), msgs: [], contacts: [], contactByJid: new Map(), media: [], mediaByBase: new Map(), mediaByPath: new Map(), missingRefs: [], thumbs: [], manifest: null, marks: new Map(), chat: null, lastResults: [], searchRe: null, statsScope: ''});
+}
+function kindLabel(k) { return {'ios-chat':'WhatsApp iOS · ChatStorage', 'ios-contacts':'WhatsApp iOS · Contatos', 'android-chat':'WhatsApp Android · msgstore (esquema novo)', 'android-legacy':'WhatsApp Android · msgstore (legado)', 'android-contacts':'WhatsApp Android · wa.db (contatos)', 'outro':'SQLite não reconhecido'}[k] || k; }
+
+/* ---------- SQL helpers ---------- */
+function colsOf(db, t) { try { return new Set((db.exec(`PRAGMA table_info("${t}")`)[0]?.values || []).map(r => r[1])); } catch { return new Set(); } }
+function hasTable(d, t) { return d.tables.some(x => x.toLowerCase() === t.toLowerCase()); }
+function* rows(db, sql) { const st = db.prepare(sql); try { while (st.step()) yield st.getAsObject(); } finally { st.free(); } }
+function sel(cols, alias, name, as) { return cols.has(name) ? `${alias}.${name} AS ${as}` : `NULL AS ${as}`; }
+
+/* ---------- contatos ---------- */
+function addContact(c) {
+  c.invJid = invInfo(c.jid);
+  c.jid = c.jid ? normJid(c.jid) : '';
+  S.contacts.push(c);
+  if (c.jid && !S.contactByJid.has(c.jid)) S.contactByJid.set(c.jid, c);
+}
+// Caracteres invisíveis/de formatação (word joiner, zero-width, BOM, controles bidi, hífen suave).
+// São removidos de identificadores (JID, key_id, nome de arquivo) para agrupar corretamente, mas o
+// valor bruto e a contagem ficam registrados na mensagem. O texto da mensagem NÃO é alterado.
+const INV_RE = /[­​‌‎‏‪-‮⁠-⁯﻿]/g;
+function stripInv(s) { return String(s ?? '').replace(INV_RE, ''); }
+function invInfo(s) {
+  const m = String(s ?? '').match(INV_RE); if (!m) return '';
+  const c = {}; for (const ch of m) { const k = 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'); c[k] = (c[k] || 0) + 1; }
+  return Object.entries(c).map(([k, v]) => `${k} ×${v}`).join(', ');
+}
+function normJid(j) { return stripInv(j).trim().toLowerCase(); }
+// Caminho do arquivo dentro do blob thumb_image (objeto Java serializado com.whatsapp.MediaData).
+function pathFromThumb(u8) {
+  if (!(u8 instanceof Uint8Array) || u8.length < 20) return '';
+  const needle = [77, 101, 100, 105, 97, 47]; // "Media/"
+  outer: for (let i = 0; i < u8.length - 6; i++) {
+    for (let j = 0; j < 6; j++) if (u8[i + j] !== needle[j]) continue outer;
+    for (let s = i; s >= Math.max(2, i - 400); s--) {
+      const L = (u8[s - 2] << 8) | u8[s - 1];
+      if (L >= i - s + 6 && s + L <= u8.length && L < 1024) {
+        const str = new TextDecoder('utf-8', {fatal: false}).decode(u8.subarray(s, s + L));
+        if (/\.[a-z0-9]{2,5}$/i.test(str) && !/[\x00-\x1f]/.test(str)) return str;
+      }
+    }
+  }
+  return '';
+}
+function parseContacts(d) {
+  const db = d.db;
+  if (d.kind === 'ios-contacts' && !hasTable(d, 'ZWAADDRESSBOOKCONTACT')) {
+    // Esquema antigo do iOS (Contacts.sqlite): ZWAPHONE (um registro por número) -> ZWACONTACT (nome), ZWASTATUS (recado)
+    const pc = colsOf(db, 'ZWAPHONE'), cc = colsOf(db, 'ZWACONTACT'), hasSt = hasTable(d, 'ZWASTATUS'), sc = hasSt ? colsOf(db, 'ZWASTATUS') : new Set();
+    const q = `SELECT ${[sel(pc, 'p', 'Z_PK', 'id'), sel(pc, 'p', 'ZPHONE', 'phone'), sel(pc, 'p', 'ZWHATSAPPID', 'wa'), sel(pc, 'p', 'ZLABEL', 'label'), sel(cc, 'c', 'ZFULLNAME', 'full'), sel(cc, 'c', 'ZFIRSTNAME', 'first'), sel(cc, 'c', 'ZNICKNAME', 'nick'), hasSt ? sel(sc, 's', 'ZTEXT', 'about') : 'NULL AS about'].join(',')}
+      FROM ZWAPHONE p LEFT JOIN ZWACONTACT c ON c.Z_PK = p.ZCONTACT ${hasSt && pc.has('ZSTATUS') ? 'LEFT JOIN ZWASTATUS s ON s.Z_PK = p.ZSTATUS' : ''}`;
+    for (const r of rows(db, q)) {
+      const wa = stripInv(r.wa).split('~')[0];
+      addContact({src: d.idx, id: r.id, name: r.full || r.first || r.nick || '', phone: r.phone || '', jid: wa ? (wa.includes('@') ? wa : wa + '@s.whatsapp.net') : '', about: r.about || '',
+        label: String(r.label || '').replace(/^_\$!<(.*)>!\$_$/, '$1'), origin: 'Agenda (Contacts.sqlite, esquema antigo)'});
+    }
+  } else if (d.kind === 'ios-contacts') {
+    const c = colsOf(db, 'ZWAADDRESSBOOKCONTACT');
+    const q = `SELECT ${['Z_PK','ZFULLNAME','ZGIVENNAME','ZPHONENUMBER','ZWHATSAPPID','ZABOUTTEXT','ZLID'].map(n => sel(c, 'z', n, n)).join(',')} FROM ZWAADDRESSBOOKCONTACT z`;
+    for (const r of rows(db, q)) addContact({src: d.idx, id: r.Z_PK, name: r.ZFULLNAME || r.ZGIVENNAME || '', phone: r.ZPHONENUMBER || '', jid: r.ZWHATSAPPID ? (String(r.ZWHATSAPPID).includes('@') ? r.ZWHATSAPPID : r.ZWHATSAPPID + '@s.whatsapp.net') : '', about: r.ZABOUTTEXT || '', origin: 'Agenda (ContactsV2)'});
+  } else {
+    const c = colsOf(db, 'wa_contacts');
+    const q = `SELECT ${['_id','jid','display_name','wa_name','given_name','number','status','is_whatsapp_user'].map(n => sel(c, 'w', n, n)).join(',')} FROM wa_contacts w`;
+    for (const r of rows(db, q)) addContact({src: d.idx, id: r._id, name: r.display_name || r.given_name || '', waName: r.wa_name || '', phone: r.number || '', jid: r.jid || '', about: r.status || '', origin: 'wa.db'});
+  }
+  logLine(`  Contatos lidos de ${d.name}: ${nf(S.contacts.length)}`);
+}
+const pushNames = new Map();
+function parsePushNames(d) {
+  if (!hasTable(d, 'ZWAPROFILEPUSHNAME')) return;
+  for (const r of rows(d.db, 'SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME')) if (r.ZJID && r.ZPUSHNAME) pushNames.set(normJid(r.ZJID), r.ZPUSHNAME);
+}
+function nameForJid(jid) {
+  jid = normJid(jid); if (!jid) return '';
+  const c = S.contactByJid.get(jid);
+  if (c && (c.name || c.waName)) return c.name || c.waName;
+  if (pushNames.has(jid)) return '~' + pushNames.get(jid);
+  return '';
+}
+function jidUser(jid) { return String(jid || '').split('@')[0]; }
+function jidPretty(jid) { const u = jidUser(jid); return /^\d+$/.test(u) ? '+' + u : u; }
+
+/* ---------- tipos de mensagem ---------- */
+const IOS_TYPES = {0:'text',1:'image',2:'video',3:'audio',4:'contact',5:'location',6:'system',7:'link',8:'document',10:'system',11:'gif',12:'system',14:'deleted',15:'sticker',38:'image',39:'video',46:'poll',59:'call',66:'call'};
+const AND_TYPES = {0:'text',1:'image',2:'audio',3:'video',4:'contact',5:'location',7:'system',8:'call',9:'document',10:'call',11:'system',13:'gif',15:'deleted',16:'location',20:'sticker',42:'image',43:'video',64:'deleted',66:'poll',90:'call'};
+const KIND_PT = {text:'Texto', link:'Link', image:'Imagem', video:'Vídeo', audio:'Áudio', document:'Documento', contact:'Contato', location:'Localização', system:'Sistema', gif:'GIF', deleted:'Apagada', sticker:'Figurinha', poll:'Enquete', call:'Chamada', other:'Outro'};
+function refineKind(kind, media) {
+  if ((kind === 'text' || kind === 'other') && media.length && media[0].path) { const k = kindByExt[extOf(media[0].path)]; if (k) return k === 'other' ? 'document' : k; }
+  return kind;
+}
+
+/* ---------- vinculação de mídia ---------- */
+function linkMedia(path, title) {
+  let p = stripInv(path).replace(/\\/g, '/').replace(/^\.?\/+/, '').toLowerCase();
+  p = p.replace(/^.*?\/whatsapp\/(?=media\/)/, ''); // /storage/emulated/0/WhatsApp/Media/... -> media/...
+  if (!p) return {entry: null, match: 'sem caminho'};
+  // 1) caminho completo (sufixo do caminho relativo)
+  const cands = S.mediaByBase.get(baseName(p)) || [];
+  const full = cands.filter(m => m.path.toLowerCase() === p || m.path.toLowerCase().endsWith('/' + p));
+  if (full.length === 1) return {entry: full[0], match: 'caminho exato'};
+  if (cands.length === 1) return {entry: cands[0], match: 'nome do arquivo (único)'};
+  if (cands.length > 1) return {entry: cands[0], match: `nome ambíguo (${cands.length} arquivos)`, ambiguous: cands};
+  return {entry: null, match: 'arquivo não localizado'};
+}
+
+/* ---------- parser iOS ---------- */
+function parseIOS(d) {
+  const db = d.db;
+  const sc = colsOf(db, 'ZWACHATSESSION');
+  const chatIds = new Map();
+  for (const r of rows(db, `SELECT ${['Z_PK','ZCONTACTJID','ZPARTNERNAME','ZSESSIONTYPE','ZARCHIVED','ZHIDDEN','ZLASTMESSAGEDATE','ZUNREADCOUNT','ZREMOVED'].map(n => sel(sc, 's', n, n)).join(',')} FROM ZWACHATSESSION s`)) {
+    const jid = normJid(r.ZCONTACTJID);
+    const ch = newChat(d, r.Z_PK, jid, r.ZPARTNERNAME || nameForJid(jid) || jidPretty(jid), {archived: !!r.ZARCHIVED, hidden: !!r.ZHIDDEN, sessionType: r.ZSESSIONTYPE, removed: !!r.ZREMOVED});
+    chatIds.set(r.Z_PK, ch);
+  }
+  // membros de grupo
+  const members = new Map();
+  if (hasTable(d, 'ZWAGROUPMEMBER')) {
+    const gc = colsOf(db, 'ZWAGROUPMEMBER');
+    for (const r of rows(db, `SELECT ${['Z_PK','ZCHATSESSION','ZMEMBERJID','ZCONTACTNAME','ZISADMIN','ZFIRSTNAME'].map(n => sel(gc, 'g', n, n)).join(',')} FROM ZWAGROUPMEMBER g`)) {
+      const jid = normJid(r.ZMEMBERJID);
+      members.set(r.Z_PK, {jid, name: r.ZCONTACTNAME || r.ZFIRSTNAME || ''});
+      const ch = chatIds.get(r.ZCHATSESSION);
+      if (ch) ch.members.push({jid, name: nameForJid(jid) || r.ZCONTACTNAME || '', admin: !!r.ZISADMIN});
+    }
+  }
+  const mc = colsOf(db, 'ZWAMESSAGE');
+  const hasMedia = hasTable(d, 'ZWAMEDIAITEM');
+  const ic = hasMedia ? colsOf(db, 'ZWAMEDIAITEM') : new Set();
+  const mf = ['Z_PK','ZCHATSESSION','ZISFROMME','ZMESSAGEDATE','ZSENTDATE','ZTEXT','ZMESSAGETYPE','ZFROMJID','ZTOJID','ZPUSHNAME','ZSTARRED','ZSTANZAID','ZMESSAGESTATUS','ZGROUPMEMBER','ZMEDIAITEM','ZGROUPEVENTTYPE'].map(n => sel(mc, 'm', n, n));
+  const imf = ['ZMEDIALOCALPATH','ZTITLE','ZFILESIZE','ZMOVIEDURATION','ZLATITUDE','ZLONGITUDE','ZVCARDSTRING','ZVCARDNAME','ZXMPPTHUMBPATH','ZMEDIAURL'].map(n => sel(ic, 'i', n, 'I_' + n));
+  const join = hasMedia && mc.has('ZMEDIAITEM') ? 'LEFT JOIN ZWAMEDIAITEM i ON i.Z_PK = m.ZMEDIAITEM' : (hasMedia && ic.has('ZMESSAGE') ? 'LEFT JOIN ZWAMEDIAITEM i ON i.ZMESSAGE = m.Z_PK' : '');
+  const q = `SELECT ${mf.join(',')}${join ? ',' + imf.join(',') : ''} FROM ZWAMESSAGE m ${join} ORDER BY m.ZCHATSESSION, m.ZMESSAGEDATE, m.Z_PK`;
+  for (const r of rows(db, q)) {
+    const ch = chatIds.get(r.ZCHATSESSION) || orphanChat(d, r.ZCHATSESSION);
+    const media = [];
+    if (r.I_ZMEDIALOCALPATH || r.I_ZTITLE || r.I_ZVCARDSTRING || (r.I_ZLATITUDE && r.I_ZLONGITUDE)) {
+      const lk = linkMedia(r.I_ZMEDIALOCALPATH);
+      media.push({path: r.I_ZMEDIALOCALPATH || '', title: r.I_ZTITLE || '', size: r.I_ZFILESIZE, dur: r.I_ZMOVIEDURATION, lat: r.I_ZLATITUDE, lon: r.I_ZLONGITUDE, vcard: r.I_ZVCARDSTRING || '', vname: r.I_ZVCARDNAME || '', thumb: r.I_ZXMPPTHUMBPATH || '', url: r.I_ZMEDIAURL || '', ...lk});
+      if (!lk.entry && r.I_ZXMPPTHUMBPATH) { const tl = linkMedia(r.I_ZXMPPTHUMBPATH); if (tl.entry) media[0].thumbEntry = tl.entry; }
+    }
+    const mine = !!r.ZISFROMME;
+    let senderJid = '', sender = '';
+    if (mine) sender = 'Você';
+    else if (ch.isGroup) {
+      const gm = members.get(r.ZGROUPMEMBER);
+      senderJid = gm?.jid || '';
+      sender = (senderJid && nameForJid(senderJid)) || gm?.name || (r.ZPUSHNAME ? '~' + r.ZPUSHNAME : '') || jidPretty(senderJid) || 'Participante';
+    } else { senderJid = ch.jid; sender = ch.name; }
+    const kind = refineKind(IOS_TYPES[r.ZMESSAGETYPE] || 'other', media);
+    addMsg(ch, {
+      src: d.idx, table: 'ZWAMESSAGE', id: r.Z_PK, mine, raw: r.ZMESSAGEDATE, rawLabel: 'ZMESSAGEDATE (s desde 01/01/2001 UTC)',
+      ts: r.ZMESSAGEDATE == null ? null : Math.round(r.ZMESSAGEDATE * 1000 + APPLE_EPOCH_MS),
+      sentTs: r.ZSENTDATE == null ? null : Math.round(r.ZSENTDATE * 1000 + APPLE_EPOCH_MS),
+      text: r.ZTEXT || '', kind, tcode: r.ZMESSAGETYPE, from: r.ZFROMJID || '', to: r.ZTOJID || '', push: r.ZPUSHNAME || '',
+      senderJid, sender, starred: !!r.ZSTARRED, stanza: r.ZSTANZAID || '', status: r.ZMESSAGESTATUS, media,
+    });
+  }
+}
+
+/* ---------- parser Android (esquema novo) ---------- */
+function parseAndroid(d) {
+  const db = d.db;
+  const jc = colsOf(db, 'jid');
+  const jidExpr = a => jc.has('raw_string') ? `COALESCE(${a}.raw_string, ${a}.user || '@' || ${a}.server)` : `(${a}.user || '@' || ${a}.server)`;
+  const cc = colsOf(db, 'chat');
+  const chatIds = new Map();
+  for (const r of rows(db, `SELECT c._id AS id, ${jidExpr('j')} AS jid, ${sel(cc, 'c', 'subject', 'subject')}, ${sel(cc, 'c', 'archived', 'archived')}, ${sel(cc, 'c', 'hidden', 'hidden')} FROM chat c LEFT JOIN jid j ON j._id = c.jid_row_id`)) {
+    const jid = normJid(r.jid);
+    chatIds.set(r.id, newChat(d, r.id, jid, r.subject || nameForJid(jid) || jidPretty(jid), {archived: !!r.archived, hidden: !!r.hidden}));
+  }
+  const mc = colsOf(db, 'message');
+  const hasMM = hasTable(d, 'message_media'), hasLoc = hasTable(d, 'message_location'), hasVc = hasTable(d, 'message_vcard');
+  const mmc = hasMM ? colsOf(db, 'message_media') : new Set();
+  const f = ['_id','chat_row_id','from_me','key_id','timestamp','received_timestamp','message_type','text_data','starred','status'].map(n => sel(mc, 'm', n, n));
+  f.push(mc.has('sender_jid_row_id') ? `${jidExpr('sj')} AS sender` : 'NULL AS sender');
+  let joins = mc.has('sender_jid_row_id') ? 'LEFT JOIN jid sj ON sj._id = m.sender_jid_row_id ' : '';
+  if (hasMM) { f.push(...['file_path','file_size','mime_type','media_name','media_caption','media_duration'].map(n => sel(mmc, 'mm', n, 'mm_' + n))); joins += 'LEFT JOIN message_media mm ON mm.message_row_id = m._id '; }
+  if (hasLoc) { f.push('ml.latitude AS lat', 'ml.longitude AS lon'); joins += 'LEFT JOIN message_location ml ON ml.message_row_id = m._id '; }
+  if (hasVc) { f.push('vc.vcard AS vcard'); joins += 'LEFT JOIN message_vcard vc ON vc.message_row_id = m._id '; }
+  const q = `SELECT ${f.join(',')} FROM message m ${joins} WHERE m.chat_row_id IS NOT NULL AND m.chat_row_id > 0 ORDER BY m.chat_row_id, m.timestamp, m._id`;
+  const seen = new Set();
+  const thumbs = new Map();
+  for (const t of ['message_thumbnail', 'message_thumbnails']) if (hasTable(d, t) && colsOf(db, t).has('message_row_id')) { try { for (const r of rows(db, `SELECT message_row_id AS id, thumbnail FROM ${t}`)) thumbs.set(r.id, r.thumbnail); } catch {} }
+  for (const r of rows(db, q)) {
+    if (seen.has(r._id)) continue; seen.add(r._id);
+    const ch = chatIds.get(r.chat_row_id) || orphanChat(d, r.chat_row_id);
+    const media = [];
+    if (r.mm_file_path || r.mm_media_name || r.vcard || (r.lat && r.lon)) {
+      const lk = linkMedia(r.mm_file_path || r.mm_media_name);
+      media.push({path: r.mm_file_path || r.mm_media_name || '', title: r.mm_media_name || '', size: r.mm_file_size, dur: r.mm_media_duration, mime: r.mm_mime_type || '', lat: r.lat, lon: r.lon, vcard: r.vcard || '', ...lk});
+    }
+    const mine = !!r.from_me;
+    let senderJid = '', sender = '';
+    if (mine) sender = 'Você';
+    else if (ch.isGroup) { senderJid = normJid(r.sender); sender = nameForJid(senderJid) || jidPretty(senderJid) || 'Participante'; }
+    else { senderJid = ch.jid; sender = ch.name; }
+    const kind = refineKind(AND_TYPES[r.message_type] || 'other', media);
+    const msg = {src: d.idx, table: 'message', id: r._id, mine, raw: r.timestamp, rawLabel: 'timestamp (ms Unix UTC)', ts: r.timestamp ?? null,
+      sentTs: r.received_timestamp ?? null, text: r.text_data || r.mm_media_caption || '', kind, tcode: r.message_type, from: mine ? '' : (senderJid || ch.jid), to: mine ? ch.jid : '',
+      push: '', senderJid, sender, starred: !!r.starred, stanza: r.key_id || '', status: r.status, media};
+    addMsg(ch, msg);
+    if (thumbs.has(r._id)) attachThumb(msg, thumbs.get(r._id), `message_thumbnail · message_row_id ${r._id}`);
+  }
+  // participantes a partir dos remetentes
+  const byJid = new Map([...chatIds.values()].map(c => [c.jid, c]));
+  addCalls(d, jid => { let c = byJid.get(jid); if (!c) { c = newChat(d, 'call:' + jid, jid, nameForJid(jid) || jidPretty(jid), {}); byJid.set(jid, c); } return c; });
+  for (const ch of chatIds.values()) if (ch.isGroup && !ch.members.length) { const s = new Map(); for (const k of ch.msgs) { const m = S.msgs[k]; if (!m.mine && m.senderJid) s.set(m.senderJid, m.sender); } ch.members = [...s].map(([jid, name]) => ({jid, name})); ch.membersInferred = true; }
+}
+
+/* ---------- parser Android (legado) ---------- */
+function parseAndroidLegacy(d) {
+  const db = d.db;
+  const subj = new Map();
+  if (hasTable(d, 'chat_list')) { const c = colsOf(db, 'chat_list'); if (c.has('subject')) for (const r of rows(db, 'SELECT key_remote_jid AS j, subject FROM chat_list')) subj.set(normJid(r.j), r.subject); }
+  const mc = colsOf(db, 'messages');
+  const f = ['_id','key_remote_jid','key_from_me','key_id','timestamp','received_timestamp','data','media_wa_type','media_name','media_caption','media_size','media_duration','media_mime_type','remote_resource','latitude','longitude','starred','status','thumb_image','forwarded'].map(n => sel(mc, 'm', n, n));
+  const chats = new Map(); let n = 0;
+  const getChat = jid => { let ch = chats.get(jid); if (!ch) { ch = newChat(d, ++n, jid, subj.get(jid) || nameForJid(jid) || jidPretty(jid), {}); chats.set(jid, ch); } return ch; };
+  // participantes de grupo
+  if (hasTable(d, 'group_participants')) {
+    try { for (const r of rows(db, 'SELECT gjid, jid, admin FROM group_participants')) { const g = normJid(r.gjid); if (!g.endsWith('@g.us')) continue; const ch = getChat(g); const pj = normJid(r.jid); ch.members.push({jid: pj, name: nameForJid(pj), admin: !!r.admin, inv: invInfo(r.jid)}); } } catch {}
+  }
+  // miniaturas (message_thumbnails): chave = JID + from_me + key_id, normalizados (os valores brutos têm caracteres invisíveis)
+  const thumbs = new Map(), thumbsById = new Map();
+  if (hasTable(d, 'message_thumbnails')) {
+    try { for (const r of rows(db, 'SELECT key_remote_jid, key_from_me, key_id, thumbnail FROM message_thumbnails')) { const kid = stripInv(r.key_id); thumbs.set(`${normJid(r.key_remote_jid)}|${r.key_from_me ? 1 : 0}|${kid}`, r.thumbnail); if (!thumbsById.has(kid)) thumbsById.set(kid, r.thumbnail); else thumbsById.set(kid, null); } } catch {}
+  }
+  let thumbN = 0; const usedThumbs = new Set();
+  for (const r of rows(db, `SELECT ${f.join(',')} FROM messages m WHERE m.key_remote_jid IS NOT NULL AND m.key_remote_jid <> '-1' ORDER BY m.timestamp, m._id`)) {
+    const jid = normJid(r.key_remote_jid);
+    if (!jid || jid === '-1') continue;
+    const ch = getChat(jid);
+    const inv = {};
+    for (const [field, v] of [['key_remote_jid', r.key_remote_jid], ['key_id', r.key_id], ['media_name', r.media_name], ['remote_resource', r.remote_resource]]) { const x = invInfo(v); if (x) inv[field] = x; }
+    const name = stripInv(r.media_name);
+    const tpath = r.thumb_image instanceof Uint8Array ? pathFromThumb(r.thumb_image) : '';
+    const media = [];
+    if (name || tpath || (r.latitude && r.longitude)) {
+      let lk = linkMedia(tpath || name);
+      if (!lk.entry && tpath && name) { const lk2 = linkMedia(name); if (lk2.entry) lk = lk2; }
+      media.push({path: tpath || name || '', title: name || '', size: r.media_size, dur: r.media_duration, mime: r.media_mime_type || '', lat: r.latitude, lon: r.longitude, pathSource: tpath ? 'thumb_image (MediaData serializado)' : 'media_name', ...lk});
+    }
+    const mine = !!r.key_from_me;
+    let senderJid = '', sender = '';
+    if (mine) sender = 'Você';
+    else if (ch.isGroup) { senderJid = normJid(r.remote_resource); sender = nameForJid(senderJid) || jidPretty(senderJid) || 'Participante'; }
+    else { senderJid = ch.jid; sender = ch.name; }
+    let kind = refineKind(AND_TYPES[Number(r.media_wa_type)] || 'other', media);
+    // status 6 sem conteúdo = mensagem de controle/sistema (aviso de criptografia, mudança de grupo etc.)
+    if (kind === 'text' && !r.data && !media.length && Number(r.status) === 6) kind = 'system';
+    const msg = {src: d.idx, table: 'messages', id: r._id, mine, raw: r.timestamp, rawLabel: 'timestamp (ms Unix UTC)', ts: r.timestamp ?? null, sentTs: r.received_timestamp ?? null,
+      text: r.data || r.media_caption || '', kind, tcode: r.media_wa_type, from: mine ? '' : (senderJid || jid), to: mine ? jid : '', push: '', senderJid, sender, starred: !!r.starred,
+      stanza: stripInv(r.key_id), status: r.status, forwarded: !!r.forwarded, media, inv: Object.keys(inv).length ? inv : null, rawJid: r.key_remote_jid};
+    addMsg(ch, msg);
+    const tb = thumbs.get(`${jid}|${mine ? 1 : 0}|${msg.stanza}`) ?? thumbsById.get(msg.stanza);
+    if (tb) { attachThumb(msg, tb, `message_thumbnails · key_id ${msg.stanza}`); thumbN++; usedThumbs.add(tb); }
+  }
+  for (const [key, tb] of thumbs) if (!usedThumbs.has(tb)) orphanThumb(d, tb, `message_thumbnails · ${key.split('|').slice(0, 1).concat(key.split('|').slice(2)).join(' · key_id ')} (sem mensagem correspondente)`);
+  if (thumbs.size) logLine(`  Miniaturas no banco (message_thumbnails): ${nf(thumbs.size)} · vinculadas a mensagens: ${nf(thumbN)}.`);
+  addCalls(d, getChat);
+}
+
+/* ---------- registro de chamadas (call_log) ---------- */
+function addCalls(d, getChat) {
+  if (!hasTable(d, 'call_log') || !hasTable(d, 'jid')) return;
+  const c = colsOf(d.db, 'call_log'), jc = colsOf(d.db, 'jid');
+  if (!c.has('jid_row_id')) return;
+  const jidE = jc.has('raw_string') ? `COALESCE(j.raw_string, j.user || '@' || j.server)` : `(j.user || '@' || j.server)`;
+  let n = 0;
+  try {
+    for (const r of rows(d.db, `SELECT ${['_id','from_me','call_id','timestamp','video_call','duration','call_result','bytes_transferred'].map(x => sel(c, 'c', x, x)).join(',')}, ${jidE} AS jid FROM call_log c LEFT JOIN jid j ON j._id = c.jid_row_id ORDER BY c.timestamp`)) {
+      const jid = normJid(r.jid); if (!jid) continue;
+      const ch = getChat(jid);
+      const dur = Number(r.duration || 0);
+      const text = `📞 Chamada de ${r.video_call ? 'vídeo' : 'voz'} ${r.from_me ? 'efetuada' : 'recebida'} · duração ${Math.floor(dur / 60)}:${p2(dur % 60)} · resultado (código ${r.call_result ?? '—'})`;
+      addMsg(ch, {src: d.idx, table: 'call_log', id: r._id, mine: !!r.from_me, raw: r.timestamp, rawLabel: 'timestamp (ms Unix UTC)', ts: r.timestamp ?? null, text, kind: 'call', tcode: 'call_log',
+        from: r.from_me ? '' : jid, to: r.from_me ? jid : '', push: '', senderJid: r.from_me ? '' : jid, sender: r.from_me ? 'Você' : ch.name, starred: false, stanza: stripInv(r.call_id), status: r.call_result, media: [],
+        inv: invInfo(r.jid) ? {jid: invInfo(r.jid)} : null, rawJid: r.jid});
+      n++;
+    }
+  } catch (err) { logLine('  call_log não lido: ' + err.message, 'warn'); }
+  if (n) logLine(`  ${nf(n)} chamada(s) lida(s) de call_log.`);
+}
+
+/* ---------- modelo ---------- */
+function newChat(d, id, jid, name, extra) {
+  const isGroup = jid.endsWith('@g.us');
+  const type = isGroup ? 'grupo' : jid === 'status@broadcast' ? 'status' : jid.endsWith('@broadcast') ? 'transmissão' : jid.endsWith('@newsletter') ? 'canal' : 'individual';
+  const ch = {key: `${d.idx}:${id}`, src: d.idx, id, jid, name: type === 'status' ? 'Status (stories)' : String(name || jid || 'Sem nome'), isGroup, type, msgs: [], members: [], first: null, last: null, mediaCount: 0, mine: 0, ...extra};
+  S.chats.push(ch); S.chatMap.set(ch.key, ch);
+  return ch;
+}
+function orphanChat(d, id) {
+  const key = `${d.idx}:${id}`;
+  return S.chatMap.get(key) || newChat(d, id, '', `Conversa órfã #${id}`, {orphan: true});
+}
+function addMsg(ch, m) {
+  m.k = S.msgs.length; m.chat = ch.key; m.uid = `${S.dbs[m.src].name}#${m.table}#${m.id}`;
+  S.msgs.push(m); ch.msgs.push(m.k);
+  for (const a of m.media) { if (a.entry) a.entry.msgs.push(m.k); else if (a.path) S.missingRefs.push({k: m.k, a}); }
+}
+function finalize() {
+  for (const ch of S.chats) {
+    ch.msgs.sort((a, b) => { const A = S.msgs[a], B = S.msgs[b]; return (A.ts ?? -Infinity) - (B.ts ?? -Infinity) || A.id - B.id; });
+    let first = null, last = null;
+    for (const k of ch.msgs) { const m = S.msgs[k]; if (m.media.length) { ch.mediaCount++; if (m.media.some(a => a.entry || a.thumbEntry)) ch.mediaFound = (ch.mediaFound || 0) + 1; } if (m.mine) ch.mine++; if (m.ts != null) { if (first == null || m.ts < first) first = m.ts; if (last == null || m.ts > last) last = m.ts; } }
+    ch.first = first; ch.last = last;
+    const lm = S.msgs[ch.msgs[ch.msgs.length - 1]];
+    ch.preview = lm ? previewOf(lm) : '';
+  }
+  // contatos: contagem de conversas
+  const chatByJid = new Map(S.chats.map(c => [c.jid, c]));
+  for (const c of S.contacts) c.chat = c.jid ? chatByJid.get(c.jid) || null : null;
+  // marcações
+  S.marksKey = 'wa-pericial-marks:' + S.dbs.filter(d => d.sha256).map(d => d.sha256.slice(0, 12)).sort().join('-');
+  try { const raw = JSON.parse(localStorage.getItem(S.marksKey) || '{}'); S.marks = new Map(Object.entries(raw.marks || {})); S.caseInfo = Object.assign({caso: '', perito: '', obs: ''}, raw.caseInfo || {}); } catch { S.marks = new Map(); }
+}
+function saveMarks() { try { localStorage.setItem(S.marksKey, JSON.stringify({marks: Object.fromEntries(S.marks), caseInfo: S.caseInfo})); } catch {} }
+function previewOf(m) {
+  const who = m.mine ? 'Você: ' : (S.chatMap.get(m.chat)?.isGroup && m.sender ? m.sender + ': ' : '');
+  if (m.text) return who + m.text.replace(/\s+/g, ' ').slice(0, 120);
+  return who + (mediaLabel(m) || '');
+}
+function mediaLabel(m) {
+  const icon = {image: '📷 Foto', video: '🎥 Vídeo', audio: '🎤 Áudio', document: '📄 Documento', contact: '👤 Contato', location: '📍 Localização', sticker: 'Figurinha', gif: 'GIF', deleted: '🚫 Mensagem apagada', call: '📞 Chamada', poll: '📊 Enquete', system: 'Evento do sistema'}[m.kind];
+  return icon || (m.media.length ? '📎 Anexo' : `[tipo ${m.tcode}]`);
+}
+function applyManifest() {
+  const list = S.manifest?.data?.media_files || S.manifest?.data?.files || [];
+  const mdir = S.manifest.path.includes('/') ? S.manifest.path.slice(0, S.manifest.path.lastIndexOf('/') + 1) : '';
+  let found = 0;
+  for (const it of list) {
+    const p = (mdir + String(it.path || it.file || '')).toLowerCase().replace(/\\/g, '/');
+    let m = S.mediaByPath.get(p);
+    if (!m) { const c = (S.mediaByBase.get(baseName(p)) || []).filter(x => p.endsWith(x.path.toLowerCase()) || x.path.toLowerCase().endsWith(p)); if (c.length === 1) m = c[0]; }
+    if (m) { m.manifest = {sha256: String(it.sha256 || '').toLowerCase(), size: it.size}; found++; }
+  }
+  S.manifest.found = found; S.manifest.total = list.length;
+  for (const sfile of (S.manifest.data.source_files || [])) {
+    const d = S.dbs.find(x => x.name.toLowerCase() === String(sfile.file || '').toLowerCase());
+    if (d) d.manifest = {sha256: String(sfile.sha256 || '').toLowerCase(), size: sfile.size};
+  }
+}
+
+/* ======================================================================
+   Navegação
+   ====================================================================== */
+function openApp() {
+  $('#landing').hidden = true; $('#app').hidden = false;
+  setView('chats');
+  if (S.dbs.some(d => d.wal && d.wal.size)) toast('Atenção: há arquivo -wal não consolidado. Veja Fontes e integridade.', 5000);
+}
+$('#rail').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+$('#closeBtn').onclick = () => { if (confirm('Fechar esta pasta e abrir outra? As marcações ficam salvas neste navegador.')) { $('#app').hidden = true; $('#landing').hidden = false; $('#drawer').hidden = true; } };
+$('#themeBtn').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  prefs.theme = dark ? 'light' : 'dark'; document.documentElement.dataset.theme = prefs.theme; savePrefs();
+};
+if (prefs.theme) document.documentElement.dataset.theme = prefs.theme;
+function updTzBtn() { $('#tzBtn').dataset.tip = 'Fuso exibido: ' + tzLabel() + ' (clique para alternar)'; $('#tzBtn').classList.toggle('on', isUTC()); }
+$('#tzBtn').onclick = () => { prefs.tz = isUTC() ? 'local' : 'utc'; savePrefs(); updTzBtn(); toast('Horários exibidos em ' + tzLabel()); setView(S.view, true); };
+updTzBtn();
+
+function setView(v, keep) {
+  S.view = v;
+  $$('#rail [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  $('#app').classList.remove('detail');
+  if (!keep) $('#drawer').hidden = true;
+  ({chats: viewChats, search: viewSearch, media: viewMedia, stats: viewStats, contacts: viewContacts, marks: viewMarks, sql: viewSQL, sources: viewSources})[v]();
+}
+function showDetail() { $('#app').classList.add('detail'); }
+const backBtn = `<button class="iconbtn back" onclick="document.getElementById('app').classList.remove('detail')">${ICON_BACK}</button>`;
+
+/* ======================================================================
+   CONVERSAS
+   ====================================================================== */
+function viewChats() {
+  $('#side').innerHTML = `
+    <div class="sidehead"><h2>Conversas</h2><select class="f" id="chatSort" style="width:auto"><option value="recent">Mais recentes</option><option value="count">Mais mensagens</option><option value="name">Nome</option></select></div>
+    <div class="searchbox">${ICON_SEARCH}<input class="f" id="chatQ" placeholder="Pesquisar conversa, número ou JID"></div>
+    <div class="chips" id="chatChips">${[['all','Todas'],['individual','Individuais'],['grupo','Grupos'],['archived','Arquivadas'],['media','Com mídia localizada'],['marked','Com marcação']].map(([k, l]) => `<button class="chip ${S.chatFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+    <div class="sidebody" id="chatList"></div>`;
+  $('#chatSort').value = S.chatSort;
+  $('#chatSort').onchange = e => { S.chatSort = e.target.value; renderChatList(); };
+  $('#chatQ').oninput = renderChatList;
+  $('#chatChips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; S.chatFilter = b.dataset.f; $$('#chatChips .chip').forEach(x => x.classList.toggle('on', x === b)); renderChatList(); };
+  $('#chatList').onclick = e => { const it = e.target.closest('[data-key]'); if (it) openChat(it.dataset.key); };
+  renderChatList();
+  if (S.chat) renderChatMain(); else $('#main').innerHTML = `<div class="empty"><svg class="i" style="width:80px;height:80px;color:var(--muted)" viewBox="0 0 24 24"><path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7z"/></svg><h3>Visualizador Pericial</h3><p>${nf(S.chats.length)} conversas · ${nf(S.msgs.length)} mensagens · ${nf(S.media.length)} arquivos de mídia na pasta <b>${esc(S.rootName)}</b>.</p><p>Selecione uma conversa à esquerda. Clique em qualquer mensagem para ver os dados brutos do banco (tabela, chave primária, timestamp original, JIDs, arquivo vinculado) e marcá-la como evidência.</p><p class="muted" style="font-size:12px">Horários em ${esc(tzLabel())}.</p></div>`;
+}
+function renderChatList() {
+  const q = $('#chatQ')?.value.trim(); const re = buildRe(q);
+  const markedChats = new Set([...S.marks.keys()].map(uid => msgByUid(uid)?.chat).filter(Boolean));
+  let list = S.chats.filter(c => {
+    if (S.chatFilter === 'individual' && c.type !== 'individual') return false;
+    if (S.chatFilter === 'grupo' && !c.isGroup) return false;
+    if (S.chatFilter === 'archived' && !c.archived) return false;
+    if (S.chatFilter === 'media' && !c.mediaFound) return false;
+    if (S.chatFilter === 'marked' && !markedChats.has(c.key)) return false;
+    if (re && !reTest(re, c.name) && !reTest(re, c.jid)) return false;
+    return true;
+  });
+  if (S.chatSort === 'recent') list.sort((a, b) => (b.last ?? -1) - (a.last ?? -1));
+  else if (S.chatSort === 'count') list.sort((a, b) => b.msgs.length - a.msgs.length);
+  else list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  $('#chatList').innerHTML = list.map(c => `
+    <div class="citem ${S.chat?.key === c.key ? 'on' : ''}" data-key="${esc(c.key)}">
+      ${avatar(c.name, c.isGroup)}
+      <div class="cbody">
+        <div class="crow"><span class="cname">${hl(c.name, re)}</span><span class="cdate">${c.last != null ? fmtD(c.last) : ''}</span></div>
+        <div class="crow"><span class="cprev">${c.archived ? '<span class="tag">arquivada</span>' : ''}${esc(c.preview)}</span><span class="badge" title="mensagens">${nf(c.msgs.length)}</span></div>
+      </div>
+    </div>`).join('') || '<div class="empty">Nenhuma conversa.</div>';
+}
+
+function openChat(key, focusK) {
+  const ch = S.chatMap.get(key); if (!ch) return;
+  if (S.view !== 'chats') setView('chats');
+  const same = S.chat?.key === key;
+  S.chat = {key, ch, start: 0, end: 0, re: same ? S.chat.re : null, hits: same ? S.chat.hits : [], hit: same ? S.chat.hit : -1, q: same ? S.chat.q : ''};
+  $$('#chatList .citem').forEach(el => el.classList.toggle('on', el.dataset.key === key));
+  renderChatMain(focusK);
+  showDetail();
+}
+const WIN = 250;
+function renderChatMain(focusK) {
+  const st = S.chat, ch = st.ch;
+  const sub = ch.isGroup ? `${ch.members.length ? nf(ch.members.length) + ' participantes' + (ch.membersInferred ? ' (inferidos)' : '') + ' · ' : ''}${esc(ch.jid)}` : esc(ch.jid || 'sem JID');
+  $('#main').innerHTML = `
+    <div class="mhead">${backBtn}${avatar(ch.name, ch.isGroup, 'sm')}
+      <div class="ttl" id="chatTtl"><b>${esc(ch.name)}</b><small>${sub} · ${nf(ch.msgs.length)} mensagens</small></div>
+      ${ch.mediaCount ? `<button class="btn sm" id="nextMediaBtn" title="Ir para a próxima mensagem cujo anexo está na pasta (ou tem miniatura)" ${ch.mediaFound ? '' : 'disabled'}>📎 ${nf(ch.mediaFound)} de ${nf(ch.mediaCount)} anexos na pasta${ch.mediaFound ? ' ›' : ''}</button>` : ''}
+      <button class="iconbtn" id="inSearchBtn" title="Pesquisar nesta conversa">${ICON_SEARCH}</button>
+      <button class="iconbtn" id="chatExpBtn" title="Exportar conversa">${ICON_DL}</button>
+      <button class="iconbtn" id="chatInfoBtn" title="Dados da conversa">${ICON_INFO}</button>
+    </div>
+    <div class="insearch" id="inSearch" ${st.q ? '' : 'hidden'}>
+      <input class="f" id="inQ" placeholder="Pesquisar nesta conversa (Enter = próximo)" value="${esc(st.q || '')}">
+      <span class="muted" id="inCount" style="font-size:12px;min-width:70px;text-align:center"></span>
+      <button class="iconbtn" id="inPrev" title="Anterior">${ICON_UP}</button><button class="iconbtn" id="inNext" title="Próximo">${ICON_DOWN}</button>
+      <button class="iconbtn" id="inClose" title="Fechar">${ICON_CLOSE}</button>
+    </div>
+    <div class="chatwrap"><div id="msgs"></div></div>`;
+  $('#chatTtl').onclick = $('#chatInfoBtn').onclick = () => showChatInfo(ch);
+  $('#inSearchBtn').onclick = () => { $('#inSearch').hidden = false; $('#inQ').focus(); };
+  $('#inClose').onclick = () => { $('#inSearch').hidden = true; st.q = ''; st.re = null; st.hits = []; st.hit = -1; drawMsgs(); };
+  let deb;
+  $('#inQ').oninput = e => { clearTimeout(deb); deb = setTimeout(() => runInSearch(e.target.value), 200); };
+  $('#inQ').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); stepHit(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') $('#inClose').click(); };
+  $('#inPrev').onclick = () => stepHit(-1); $('#inNext').onclick = () => stepHit(1);
+  $('#chatExpBtn').onclick = () => exportChat(ch);
+  if ($('#nextMediaBtn')) $('#nextMediaBtn').onclick = () => {
+    const found = ch.msgs.filter(k => S.msgs[k].media.some(a => a.entry || a.thumbEntry)); if (!found.length) return;
+    st.mediaHit = ((st.mediaHit ?? -1) + 1) % found.length; jumpTo(found[st.mediaHit]);
+    toast(`Anexo localizado ${st.mediaHit + 1} de ${found.length}`, 1500);
+  };
+  const box = $('#msgs');
+  box.onclick = onMsgClick;
+  box.onscroll = () => {
+    if (box.scrollTop < 300 && st.start > 0) { const h = box.scrollHeight; st.start = Math.max(0, st.start - WIN); drawMsgs(); box.scrollTop += box.scrollHeight - h; }
+    else if (box.scrollHeight - box.scrollTop - box.clientHeight < 300 && st.end < ch.msgs.length) { st.end = Math.min(ch.msgs.length, st.end + WIN); drawMsgs(); }
+  };
+  if (focusK != null) jumpTo(focusK); else { st.end = ch.msgs.length; st.start = Math.max(0, st.end - WIN); drawMsgs(); box.scrollTop = box.scrollHeight; }
+  updInCount();
+}
+function jumpTo(k) {
+  const st = S.chat, idx = st.ch.msgs.indexOf(k); if (idx < 0) return;
+  if (idx < st.start || idx >= st.end) { st.start = Math.max(0, idx - 120); st.end = Math.min(st.ch.msgs.length, idx + 130); drawMsgs(); }
+  const el = $(`#msgs [data-k="${k}"]`);
+  if (el) { el.scrollIntoView({block: 'center'}); const b = el.querySelector('.bub'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
+}
+function drawMsgs() {
+  const st = S.chat, ch = st.ch, list = ch.msgs;
+  let html = '';
+  if (st.start > 0) html += `<div class="loadmore"><span class="muted" style="font-size:12px">↑ ${nf(st.start)} mensagens anteriores (role para carregar)</span></div>`;
+  let prevDay = st.start > 0 ? dayKey(S.msgs[list[st.start - 1]].ts) : null, prevSender = null;
+  for (let i = st.start; i < st.end; i++) {
+    const m = S.msgs[list[i]];
+    const dk = dayKey(m.ts);
+    if (dk !== prevDay) { html += `<div class="day"><span>${esc(dayLabel(m.ts))}</span></div>`; prevDay = dk; prevSender = null; }
+    const sKey = m.kind === 'system' ? '#sys' : (m.mine ? '#me' : m.senderJid || m.sender);
+    html += renderMsg(m, ch, sKey !== prevSender, st.re);
+    prevSender = sKey;
+  }
+  if (st.end < list.length) html += `<div class="loadmore"><span class="muted" style="font-size:12px">↓ ${nf(list.length - st.end)} mensagens posteriores</span></div>`;
+  if (!list.length) html = '<div class="empty">Conversa sem mensagens no banco.</div>';
+  $('#msgs').innerHTML = html;
+}
+function renderAtt(a, m) {
+  const e = a.entry, kind = e ? e.kind : (kindByExt[extOf(a.path)] || m.kind);
+  const warn = a.ambiguous ? `<div class="cap" style="color:var(--danger)">⚠ ${esc(a.match)} — verifique o vínculo</div>` : '';
+  if (a.lat && a.lon && !a.path) return `<div class="att attfile">📍 <span>Localização<br><span class="mono">${Number(a.lat).toFixed(6)}, ${Number(a.lon).toFixed(6)}</span></span></div>`;
+  if (a.vcard && !a.path) return `<div class="att attfile">👤 <span><b>${esc(a.vname || a.title || 'Contato')}</b><br><span class="muted" style="font-size:11px">vCard (ver dados da mensagem)</span></span></div>`;
+  if (!e && a.thumbEntry) {
+    const t = a.thumbEntry, isVid = kind === 'video' || m.kind === 'video' || m.kind === 'gif';
+    return `<div class="att" style="position:relative"><img src="${fileUrl(t)}" data-media="${t.idx}" alt="" style="min-width:200px;filter:saturate(.9)">${isVid ? '<div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none"><span style="background:rgba(0,0,0,.5);color:#fff;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:20px">▶</span></div>' : ''}
+      <div class="cap">🔎 Miniatura do banco (baixa resolução). Arquivo original não está na pasta${a.path ? ': <span class="mono">' + esc(baseName(a.path)) + '</span>' : ''}</div></div>`;
+  }
+  if (!e) return `<div class="att attmiss">${ICON_MISS}<span><b>${esc(KIND_PT[kind] || 'Anexo')} não localizado na pasta</b><br><span class="mono">${esc(a.path || a.title || '')}</span>${a.size ? '<br>' + fmtSize(a.size) + ' (segundo o banco)' : ''}</span></div>`;
+  const u = fileUrl(e);
+  if (kind === 'image') return `<div class="att"><img src="${u}" loading="lazy" data-media="${e.idx}" alt="">${warn}</div>`;
+  if (kind === 'video') return `<div class="att"><video controls preload="metadata" src="${u}"></video>${warn}</div>`;
+  if (kind === 'audio') return `<div class="att"><audio controls preload="none" src="${u}"></audio><div class="cap">${esc(e.name)}${a.dur ? ' · ' + a.dur + ' s' : ''}</div>${warn}</div>`;
+  return `<div class="att attfile">${ICON_FILE}<span><b>${esc(a.title || e.name)}</b><br><span class="muted" style="font-size:11px">${esc(e.ext.toUpperCase())} · ${fmtSize(e.size)}</span> · <a href="${u}" download="${esc(e.name)}">salvar cópia</a></span>${warn}</div>`;
+}
+function renderMsg(m, ch, first, re) {
+  const marked = S.marks.has(m.uid);
+  if (m.kind === 'system' || m.kind === 'call') {
+    return `<div class="row sys" data-k="${m.k}"><div class="bub">${marked ? '<span class="bk">🔖</span> ' : ''}${m.text ? hl(m.text, re) : esc(mediaLabel(m) + ' · tipo ' + m.tcode)} · ${fmtT(m.ts)}</div></div>`;
+  }
+  let body = '';
+  if (ch.isGroup && !m.mine && first) body += `<div class="snd" style="color:${hashColor(m.senderJid || m.sender)}">${hl(m.sender, re)}${m.senderJid ? ` <span class="muted" style="font-weight:400;font-size:11.5px">${esc(jidPretty(m.senderJid))}</span>` : ''}</div>`;
+  for (const a of m.media) body += renderAtt(a, m);
+  if (m.kind === 'deleted' && !m.text) body += `<div class="txt muted"><i>🚫 Mensagem apagada</i></div>`;
+  else if (m.text) body += `<span class="txt">${hl(m.text, re)}</span>`;
+  else if (!m.media.length) body += `<span class="txt muted"><i>${esc(mediaLabel(m))}</i></span>`;
+  const bad = !tsValid(m.ts);
+  const ticks = m.mine ? `<span class="tick">✓✓</span>` : '';
+  body += `<span class="meta">${marked ? '<span class="bk">🔖</span>' : ''}${m.starred ? '★' : ''}${bad ? '<span class="warn" title="Timestamp fora do intervalo plausível">⚠</span>' : ''}${fmtT(m.ts)}${ticks}</span>`;
+  return `<div class="row ${m.mine ? 'out' : 'in'} ${first ? 'first' : ''}" data-k="${m.k}"><div class="bub">${body}</div></div>`;
+}
+function onMsgClick(e) {
+  if (e.target.closest('audio,video,a,button')) return;
+  const img = e.target.closest('img[data-media]');
+  if (img) { const ent = entryById(img.dataset.media); openLightbox([ent], 0); return; }
+  const row = e.target.closest('[data-k]'); if (!row) return;
+  showMsgInfo(S.msgs[+row.dataset.k]);
+}
+function runInSearch(q) {
+  const st = S.chat; st.q = q; st.re = buildRe(q); st.hits = []; st.hit = -1;
+  if (st.re) for (const k of st.ch.msgs) { const m = S.msgs[k]; if (reTest(st.re, m.text) || reTest(st.re, m.sender) || m.media.some(a => reTest(st.re, a.title) || reTest(st.re, baseName(a.path)))) st.hits.push(k); }
+  drawMsgs(); updInCount();
+  if (st.hits.length) { st.hit = st.hits.length; stepHit(-1); }
+}
+function stepHit(d) { const st = S.chat; if (!st.hits.length) return; st.hit = (st.hit + d + st.hits.length) % st.hits.length; jumpTo(st.hits[st.hit]); updInCount(); }
+function updInCount() { const st = S.chat, el = $('#inCount'); if (el) el.textContent = st.re ? (st.hits.length ? `${st.hit + 1} de ${nf(st.hits.length)}` : 'nenhum') : ''; }
+
+/* ---------- painel lateral de detalhes ---------- */
+function openDrawer(title, html) {
+  const d = $('#drawer'); d.hidden = false;
+  d.innerHTML = `<div class="mhead"><button class="iconbtn" id="drClose">${ICON_CLOSE}</button><div class="ttl"><b>${esc(title)}</b></div></div><div class="mbody">${html}</div>`;
+  $('#drClose').onclick = () => d.hidden = true;
+}
+function kv(pairs) { return `<dl class="kv">${pairs.filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`; }
+function showChatInfo(ch) {
+  const d = S.dbs[ch.src];
+  const senders = new Map();
+  for (const k of ch.msgs) { const m = S.msgs[k]; const key = m.mine ? 'Você' : m.sender || '?'; senders.set(key, (senders.get(key) || 0) + 1); }
+  const top = [...senders].sort((a, b) => b[1] - a[1]);
+  const max = top[0]?.[1] || 1;
+  openDrawer('Dados da conversa', `
+    <div style="text-align:center;padding:20px">${avatar(ch.name, ch.isGroup).replace('class="av ', 'style="margin:0 auto;width:120px;height:120px;font-size:40px" class="av ')}<h3 style="font-weight:400;margin:12px 0 2px">${esc(ch.name)}</h3><div class="muted">${esc(ch.type)} · ${esc(ch.jid)}</div></div>
+    <div class="sec"><h4>Registro</h4>${kv([
+      ['Fonte', esc(d.name)], ['Chave primária', esc(ch.id)], ['JID', `<span class="mono">${esc(ch.jid)}</span>`],
+      ['Mensagens', nf(ch.msgs.length)], ['Enviadas / recebidas', `${nf(ch.mine)} / ${nf(ch.msgs.length - ch.mine)}`], ['Com anexo', nf(ch.mediaCount)],
+      ['Primeira', fmtDT(ch.first)], ['Última', fmtDT(ch.last)], ['Arquivada', ch.archived ? 'sim' : 'não'], ch.hidden ? ['Oculta', 'sim'] : null, ch.removed ? ['Removida', 'sim'] : null,
+    ])}</div>
+    <div class="sec"><h4>Mensagens por remetente</h4>${top.slice(0, 30).map(([n, v]) => `<div class="hbar"><span class="lb" title="${esc(n)}">${esc(n)}</span><span class="tr"><span class="fl" style="display:block;width:${100 * v / max}%"></span></span><span class="v">${nf(v)}</span></div>`).join('')}</div>
+    ${ch.members.length ? `<div class="sec"><h4>${ch.membersInferred ? 'Participantes (inferidos dos remetentes)' : 'Participantes registrados'} · ${ch.members.length}</h4>${ch.members.map(p => `<div style="padding:4px 0;font-size:13px">${esc(p.name || nameForJid(p.jid) || '—')}${p.admin ? ' <span class="tag">admin</span>' : ''}<br><span class="mono muted">${esc(p.jid)}</span></div>`).join('')}</div>` : ''}
+    <div class="sec"><button class="btn" onclick="S.statsScope='${esc(ch.key)}';setView('stats')">Analisar esta conversa</button></div>`);
+}
+function msgByUid(uid) { if (!msgByUid.map || msgByUid.n !== S.msgs.length) { msgByUid.map = new Map(S.msgs.map(m => [m.uid, m])); msgByUid.n = S.msgs.length; } return msgByUid.map.get(uid); }
+function showMsgInfo(m) {
+  const ch = S.chatMap.get(m.chat), d = S.dbs[m.src], mark = S.marks.get(m.uid);
+  const mediaHtml = m.media.map((a, i) => kv([
+    ['Caminho no banco', `<span class="mono">${esc(a.path || '—')}</span>` + (a.pathSource ? `<br><span class="muted">origem: ${esc(a.pathSource)}</span>` : '')], a.title ? ['Título / media_name', esc(a.title)] : null, a.mime ? ['MIME', esc(a.mime)] : null,
+    ['Tamanho (banco)', fmtSize(a.size)], a.dur ? ['Duração', esc(a.dur) + ' s'] : null,
+    (a.lat || a.lon) ? ['Coordenadas', `<span class="mono">${esc(a.lat)}, ${esc(a.lon)}</span>`] : null,
+    a.vcard ? ['vCard', `<pre class="mono" style="white-space:pre-wrap;margin:0">${esc(a.vcard)}</pre>`] : null,
+    ['Arquivo local', a.entry ? `<span class="mono">${esc(a.entry.path)}</span>` : '<span class="bad">não localizado</span>'],
+    ['Critério de vínculo', esc(a.match) + (a.ambiguous ? `<br><span class="bad">Candidatos: ${a.ambiguous.map(x => esc(x.path)).join('<br>')}</span>` : '')],
+    a.entry ? ['Tamanho (arquivo)', fmtSize(a.entry.size) + (a.size && Number(a.size) !== a.entry.size ? ' <span class="bad">≠ banco</span>' : '')] : null,
+    a.entry ? ['SHA-256', `<span class="mono" id="h-${a.entry.idx}">${a.entry.sha256 || `<button class="btn sm" onclick="hashMedia(${a.entry.idx})">Calcular</button>`}</span>`] : null,
+    a.entry?.manifest ? ['Manifesto', manifestStatus(a.entry)] : null,
+    a.thumbEntry ? ['Miniatura', `<img src="${fileUrl(a.thumbEntry)}" alt="" style="max-width:100%;border-radius:6px;display:block;margin-bottom:4px"><span class="mono">${esc(a.thumbEntry.path)}</span><br>${fmtSize(a.thumbEntry.size)} · SHA-256 <span class="mono" id="h-${a.thumbEntry.idx}">${a.thumbEntry.sha256 || `<button class="btn sm" onclick="hashMedia('${a.thumbEntry.idx}')">Calcular</button>`}</span>`] : null,
+  ])).join('');
+  openDrawer('Dados da mensagem', `
+    <div class="sec"><h4>Conteúdo</h4><div class="txt" style="font-size:14px">${m.text ? esc(m.text) : '<i class="muted">' + esc(mediaLabel(m)) + '</i>'}</div></div>
+    <div class="sec"><h4>Marcação pericial</h4>
+      <textarea class="f" id="markNote" rows="3" placeholder="Observação (opcional)">${esc(mark?.note || '')}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn primary" id="markBtn">${mark ? 'Atualizar marcação' : '🔖 Marcar como evidência'}</button>${mark ? '<button class="btn" id="unmarkBtn">Remover</button>' : ''}</div>
+    </div>
+    <div class="sec"><h4>Registro no banco</h4>${kv([
+      ['Fonte', esc(d.name)], ['Tabela', esc(m.table)], ['Chave primária', esc(m.id)], ['ID da mensagem (stanza)', `<span class="mono">${esc(m.stanza || '—')}</span>`],
+      ['Conversa', `${esc(ch.name)}<br><span class="mono muted">${esc(ch.jid)}</span>`],
+      ['Direção', m.mine ? 'Enviada pelo proprietário' : 'Recebida'], ['Remetente', esc(m.sender) + (m.senderJid ? `<br><span class="mono muted">${esc(m.senderJid)}</span>` : '')],
+      m.push ? ['Push name', esc(m.push)] : null, m.from ? ['De (JID)', `<span class="mono">${esc(m.from)}</span>`] : null, m.to ? ['Para (JID)', `<span class="mono">${esc(m.to)}</span>`] : null,
+      ['Tipo', `${esc(KIND_PT[m.kind] || m.kind)} (código ${esc(m.tcode)})`], ['Status', esc(m.status ?? '—')], ['Favorita', m.starred ? 'sim' : 'não'], m.forwarded ? ['Encaminhada', 'sim'] : null,
+    ])}</div>
+    ${m.inv ? `<div class="sec"><h4 style="color:var(--danger)">⚠ Caracteres invisíveis no registro bruto</h4>${kv(Object.entries(m.inv).map(([f, v]) => [f, `<span class="mono">${esc(v)}</span>`]))}
+      ${m.rawJid ? kv([['Valor bruto (escapado)', `<span class="mono">${esc(String(m.rawJid).replace(INV_RE, ch => '⟨U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') + '⟩').replace(/(⟨U\+[0-9A-F]+⟩)\1{3,}/g, (s, u) => u + '×' + (s.length / u.length)))}</span>`]]) : ''}
+      <p class="muted" style="font-size:12px;margin:0 16px 8px">Removidos apenas para agrupar conversas e localizar contatos; o banco original não é alterado e o texto da mensagem é exibido sem modificação.</p></div>` : ''}
+    <div class="sec"><h4>Data e hora</h4>${kv([
+      ['Valor bruto', `<span class="mono">${esc(m.raw)}</span><br><span class="muted">${esc(m.rawLabel)}</span>`],
+      ['UTC', `<span class="mono">${m.ts != null ? new Date(m.ts).toISOString().replace('T', ' ').replace('Z', ' UTC') : '—'}</span>`],
+      ['Exibido (' + esc(tzLabel()) + ')', fmtDT(m.ts)],
+      !tsValid(m.ts) ? ['Alerta', '<span class="bad">Timestamp fora do intervalo plausível (antes de 2009 ou no futuro). Pode indicar dado corrompido, anonimizado ou campo com outra unidade.</span>'] : null,
+    ])}</div>
+    ${m.media.length ? `<div class="sec"><h4>Anexo</h4>${mediaHtml}</div>` : ''}
+    <div class="sec"><button class="btn" id="ctxBtn">Ver na conversa</button></div>`);
+  $('#markBtn').onclick = () => { S.marks.set(m.uid, {note: $('#markNote').value.trim(), at: new Date().toISOString()}); saveMarks(); toast('Mensagem marcada como evidência'); refreshMsg(m); showMsgInfo(m); };
+  if ($('#unmarkBtn')) $('#unmarkBtn').onclick = () => { S.marks.delete(m.uid); saveMarks(); toast('Marcação removida'); refreshMsg(m); showMsgInfo(m); };
+  $('#ctxBtn').onclick = () => openChat(m.chat, m.k);
+}
+function refreshMsg(m) {
+  const el = $(`#msgs [data-k="${m.k}"]`); if (!el || !S.chat) return;
+  const t = document.createElement('div'); t.innerHTML = renderMsg(m, S.chat.ch, el.classList.contains('first'), S.chat.re); el.replaceWith(t.firstElementChild);
+  if (S.view === 'marks') viewMarks();
+}
+async function hashMedia(i) {
+  const e = entryById(i); if (!e.sha256) e.sha256 = await sha256(await e.file.arrayBuffer());
+  $$(`#h-${i}`).forEach(el => el.innerHTML = esc(e.sha256 || 'indisponível') + (e.manifest ? '<br>' + manifestStatus(e) : ''));
+  return e.sha256;
+}
+function manifestStatus(e) {
+  if (!e.manifest) return '<span class="muted">sem registro no manifesto</span>';
+  if (!e.sha256) return `<span class="muted">registrado (${esc(e.manifest.sha256.slice(0, 16))}…) — calcule o hash para conferir</span>`;
+  return e.sha256 === e.manifest.sha256 ? '<span class="ok">✔ confere com o manifesto</span>' : '<span class="bad">✖ DIVERGE do manifesto</span>';
+}
+
+/* ---------- exportações de conversa ---------- */
+function msgRow(m) {
+  const ch = S.chatMap.get(m.chat);
+  return [S.dbs[m.src].name, m.table, m.id, m.stanza, ch.name, ch.jid, m.ts != null ? new Date(m.ts).toISOString() : '', fmtDT(m.ts), m.raw, m.mine ? 'enviada' : 'recebida', m.sender, m.senderJid, KIND_PT[m.kind] || m.kind, m.tcode, m.starred ? 'sim' : '', m.text, m.media.map(a => a.path).join(' | '), m.media.map(a => a.entry?.path || '').join(' | '), m.media.map(a => a.match).join(' | '), S.marks.get(m.uid)?.note ?? ''];
+}
+const MSG_HEAD = ['fonte','tabela','pk','stanza_id','conversa','jid_conversa','data_hora_utc','data_hora_exibida_' + 'fuso','valor_bruto','direcao','remetente','jid_remetente','tipo','codigo_tipo','favorita','texto','caminho_midia_banco','arquivo_local','criterio_vinculo','nota_pericial'];
+function exportChat(ch) {
+  const choice = prompt('Exportar conversa:\n1 = CSV (planilha)\n2 = HTML (transcrição imprimível)', '1');
+  if (choice === '1') download(`conversa_${safeName(ch.name)}.csv`, toCSV([MSG_HEAD, ...ch.msgs.map(k => msgRow(S.msgs[k]))]));
+  else if (choice === '2') download(`conversa_${safeName(ch.name)}.html`, transcriptHtml(`Transcrição: ${ch.name}`, ch.msgs.map(k => S.msgs[k])), 'text/html;charset=utf-8');
+}
+function safeName(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(0, 60); }
+function sourcesTable() { return `<table><tr><th>Arquivo</th><th>Tamanho</th><th>SHA-256</th></tr>${S.dbs.map(d => `<tr><td>${esc(d.path)}</td><td>${fmtSize(d.size)}</td><td class="m">${esc(d.sha256 || '—')}</td></tr>`).join('')}</table>`; }
+function transcriptHtml(title, msgs, extra = '') {
+  const css = `body{font:13px Segoe UI,Arial,sans-serif;color:#111;margin:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #ccc;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f0f2f5}.m{font-family:Consolas,monospace;font-size:11px;word-break:break-all}.out{background:#eefbe9}.meta{color:#555;font-size:11px}`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>
+<h1>${esc(title)}</h1>
+<p class="meta">Gerado em ${esc(new Date().toISOString())} por Visualizador Pericial WhatsApp v${VERSION}. Horários exibidos em ${esc(tzLabel())}; coluna UTC derivada do valor bruto. Pasta de origem: ${esc(S.rootName)}.</p>
+${extra}<h2>Fontes</h2>${sourcesTable()}
+<h2>Mensagens (${msgs.length})</h2>
+<table><tr><th>#</th><th>Data/hora</th><th>UTC</th><th>Conversa</th><th>Remetente</th><th>Conteúdo</th><th>Registro</th></tr>
+${msgs.map((m, i) => { const ch = S.chatMap.get(m.chat); const mk = S.marks.get(m.uid); return `<tr class="${m.mine ? 'out' : ''}"><td>${i + 1}</td><td>${esc(fmtDT(m.ts))}</td><td class="m">${m.ts != null ? esc(new Date(m.ts).toISOString()) : ''}</td><td>${esc(ch.name)}<div class="m">${esc(ch.jid)}</div></td><td>${esc(m.sender)}<div class="m">${esc(m.senderJid)}</div></td><td>${esc(m.text)}${m.media.map(a => `<div class="m">📎 ${esc(a.path)}${a.entry ? ' → ' + esc(a.entry.path) + (a.entry.sha256 ? '<br>SHA-256 ' + a.entry.sha256 : '') : ' (arquivo não localizado)'}</div>`).join('')}${mk?.note ? `<div><b>Nota:</b> ${esc(mk.note)}</div>` : ''}</td><td class="m">${esc(S.dbs[m.src].name)} · ${esc(m.table)} · PK ${esc(m.id)}<br>${esc(m.stanza)}<br>bruto: ${esc(m.raw)}<br>tipo ${esc(m.tcode)}</td></tr>`; }).join('')}
+</table></body></html>`;
+}
+
+/* ======================================================================
+   BUSCA GLOBAL
+   ====================================================================== */
+const SF = {q: '', regex: false, word: false, meta: false, chat: '', sender: '', dir: '', kind: '', from: '', to: '', starred: false, media: '', marked: false};
+function viewSearch() {
+  const chatOpts = [...S.chats].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(c => `<option value="${esc(c.key)}">${esc(c.name)} (${nf(c.msgs.length)})</option>`).join('');
+  $('#side').innerHTML = `
+    <div class="sidehead"><h2>Busca global</h2></div>
+    <div class="sidebody"><div class="sidepad">
+      <div class="searchbox" style="margin:0">${ICON_SEARCH}<input class="f" id="sq" placeholder="Palavra, frase, número, nome…" value="${esc(SF.q)}"></div>
+      <label class="chk"><input type="checkbox" id="sRegex" ${SF.regex ? 'checked' : ''}> Expressão regular</label>
+      <label class="chk"><input type="checkbox" id="sWord" ${SF.word ? 'checked' : ''}> Palavra inteira</label>
+      <label class="chk"><input type="checkbox" id="sMeta" ${SF.meta ? 'checked' : ''}> Incluir metadados (JID, IDs, caminhos de mídia)</label>
+      <div class="flabel">Conversa</div><select class="f" id="sChat"><option value="">Todas as conversas</option>${chatOpts}</select>
+      <div class="flabel">Remetente contém</div><input class="f" id="sSender" value="${esc(SF.sender)}" placeholder="nome ou número">
+      <div class="fgrid">
+        <div><div class="flabel">Direção</div><select class="f" id="sDir"><option value="">Todas</option><option value="out">Enviadas</option><option value="in">Recebidas</option></select></div>
+        <div><div class="flabel">Tipo</div><select class="f" id="sKind"><option value="">Todos</option>${Object.entries(KIND_PT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div><div class="flabel">De (${esc(isUTC() ? 'UTC' : 'local')})</div><input class="f" type="date" id="sFrom" value="${SF.from}"></div>
+        <div><div class="flabel">Até</div><input class="f" type="date" id="sTo" value="${SF.to}"></div>
+        <div class="w"><div class="flabel">Anexos</div><select class="f" id="sMedia"><option value="">Indiferente</option><option value="any">Com anexo</option><option value="linked">Anexo localizado na pasta</option><option value="missing">Anexo NÃO localizado</option><option value="none">Sem anexo</option></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="sStar" ${SF.starred ? 'checked' : ''}> Somente favoritas (estrela)</label>
+      <label class="chk"><input type="checkbox" id="sMarked" ${SF.marked ? 'checked' : ''}> Somente marcadas como evidência</label>
+      <label class="chk"><input type="checkbox" id="sInv" ${SF.inv ? 'checked' : ''}> Somente com caracteres invisíveis no registro</label>
+      <div style="display:flex;gap:8px"><button class="btn primary" id="sGo">Pesquisar</button><button class="btn" id="sClear">Limpar</button></div>
+      <p class="muted" style="font-size:12px;margin:0">A busca ignora acentos e maiúsculas (ex.: “acao” encontra “Ação”). Com expressão regular, o padrão é usado como digitado (flag i).</p>
+    </div></div>`;
+  $('#sChat').value = SF.chat; $('#sDir').value = SF.dir; $('#sKind').value = SF.kind; $('#sMedia').value = SF.media;
+  $('#sGo').onclick = runSearch;
+  $('#sq').onkeydown = e => { if (e.key === 'Enter') runSearch(); };
+  $('#sClear').onclick = () => { Object.assign(SF, {q: '', regex: false, word: false, meta: false, chat: '', sender: '', dir: '', kind: '', from: '', to: '', starred: false, media: '', marked: false, inv: false}); S.lastResults = []; viewSearch(); };
+  renderResults();
+  setTimeout(() => $('#sq').focus(), 0);
+}
+function runSearch() {
+  Object.assign(SF, {q: $('#sq').value, regex: $('#sRegex').checked, word: $('#sWord').checked, meta: $('#sMeta').checked, chat: $('#sChat').value, sender: $('#sSender').value.trim(), dir: $('#sDir').value, kind: $('#sKind').value, from: $('#sFrom').value, to: $('#sTo').value, starred: $('#sStar').checked, media: $('#sMedia').value, marked: $('#sMarked').checked, inv: $('#sInv').checked});
+  let re;
+  try { re = buildRe(SF.q, SF); } catch (err) { toast('Expressão regular inválida: ' + err.message, 4000); return; }
+  const sre = buildRe(SF.sender);
+  const from = dateInputToMs(SF.from, false), to = dateInputToMs(SF.to, true);
+  const t0 = performance.now();
+  const pool = SF.chat ? S.chatMap.get(SF.chat).msgs.map(k => S.msgs[k]) : S.msgs;
+  const res = [];
+  for (const m of pool) {
+    if (SF.dir === 'out' && !m.mine || SF.dir === 'in' && m.mine) continue;
+    if (SF.kind && m.kind !== SF.kind) continue;
+    if (from != null && !(m.ts >= from)) continue;
+    if (to != null && !(m.ts <= to)) continue;
+    if (SF.starred && !m.starred) continue;
+    if (SF.marked && !S.marks.has(m.uid)) continue;
+    if (SF.inv && !m.inv) continue;
+    if (SF.media === 'any' && !m.media.length) continue;
+    if (SF.media === 'none' && m.media.length) continue;
+    if (SF.media === 'linked' && !m.media.some(a => a.entry)) continue;
+    if (SF.media === 'missing' && !m.media.some(a => !a.entry && a.path)) continue;
+    if (sre && !reTest(sre, m.sender) && !reTest(sre, m.senderJid)) continue;
+    if (re) {
+      let ok = reTest(re, m.text) || m.media.some(a => reTest(re, a.title) || reTest(re, a.vcard));
+      if (!ok && SF.meta) ok = [m.from, m.to, m.senderJid, m.stanza, String(m.id), S.chatMap.get(m.chat).jid, ...m.media.map(a => a.path)].some(v => reTest(re, v));
+      if (!ok) continue;
+    }
+    res.push(m);
+  }
+  res.sort((a, b) => (b.ts ?? -Infinity) - (a.ts ?? -Infinity) || b.id - a.id);
+  S.lastResults = res; S.searchRe = re; S.searchMs = performance.now() - t0; S.resShown = 300;
+  renderResults();
+}
+function renderResults() {
+  const res = S.lastResults, re = S.searchRe;
+  $('#main').innerHTML = `
+    <div class="mhead">${backBtn}<div class="ttl"><b>${res.length ? nf(res.length) + ' resultado(s)' : 'Resultados'}</b><small>${res.length ? `em ${S.searchMs.toFixed(0)} ms · ordenados do mais recente ao mais antigo · ${esc(tzLabel())}` : 'Defina termos e filtros e clique em Pesquisar'}</small></div>
+      <button class="btn sm" id="rCsv" ${res.length ? '' : 'disabled'}>CSV</button><button class="btn sm" id="rHtml" ${res.length ? '' : 'disabled'}>Relatório HTML</button><button class="btn sm" id="rMark" ${res.length ? '' : 'disabled'}>Marcar todos</button></div>
+    <div class="mbody" id="resList">${res.length ? '' : `<div class="empty"><h3>Busca global</h3><p>Pesquise em todas as ${nf(S.msgs.length)} mensagens de ${nf(S.chats.length)} conversas. Clique num resultado para abri-lo no contexto da conversa.</p></div>`}</div>`;
+  if (!res.length) return;
+  drawResults();
+  $('#rCsv').onclick = () => download('busca_resultados.csv', toCSV([MSG_HEAD, ...res.map(msgRow)]));
+  $('#rHtml').onclick = () => download('busca_relatorio.html', transcriptHtml('Resultado de busca', res, `<p><b>Critérios:</b> ${esc(JSON.stringify(SF))}</p>`), 'text/html;charset=utf-8');
+  $('#rMark').onclick = () => { if (!confirm(`Marcar ${res.length} mensagem(ns) como evidência?`)) return; const at = new Date().toISOString(); for (const m of res) if (!S.marks.has(m.uid)) S.marks.set(m.uid, {note: SF.q ? 'Busca: ' + SF.q : '', at}); saveMarks(); toast('Mensagens marcadas'); };
+}
+function drawResults() {
+  const res = S.lastResults, re = S.searchRe, n = Math.min(res.length, S.resShown);
+  $('#resList').innerHTML = res.slice(0, n).map(m => {
+    const ch = S.chatMap.get(m.chat);
+    let t = m.text;
+    if (re && t.length > 400) { re.lastIndex = 0; const mm = re.exec(t); if (mm) { const s = Math.max(0, mm.index - 150); t = (s ? '…' : '') + t.slice(s, s + 400) + '…'; } }
+    if (!t) t = m.media.map(a => a.title || baseName(a.path)).join(', ') || mediaLabel(m);
+    return `<div class="res" data-k="${m.k}"><div class="top"><span><b>${esc(ch.name)}</b>${ch.isGroup ? ' · grupo' : ''} — ${m.mine ? 'Você' : esc(m.sender)}</span><span>${fmtDT(m.ts)}</span></div>
+      <div class="t">${hl(t, re)}</div>
+      <div style="margin-top:4px"><span class="tag">${esc(KIND_PT[m.kind] || m.kind)}</span><span class="tag">${m.mine ? 'enviada' : 'recebida'}</span>${m.starred ? '<span class="tag">★</span>' : ''}${S.marks.has(m.uid) ? '<span class="tag">🔖 marcada</span>' : ''}${m.media.some(a => a.entry) ? '<span class="tag">📎 anexo localizado</span>' : m.media.length ? '<span class="tag">📎 anexo ausente</span>' : ''}<span class="tag">PK ${m.id}</span></div></div>`;
+  }).join('') + (res.length > n ? `<div class="loadmore"><button class="btn" id="resMore">Mostrar mais (${nf(res.length - n)} restantes)</button></div>` : '');
+  $('#resList').onclick = e => { if (e.target.id === 'resMore') { S.resShown += 500; drawResults(); return; } const r = e.target.closest('[data-k]'); if (r) { const m = S.msgs[+r.dataset.k]; openChat(m.chat, m.k); showMsgInfo(m); } };
+}
+
+/* ======================================================================
+   MÍDIAS
+   ====================================================================== */
+const MF = {q: '', kind: '', status: '', chat: '', sort: 'path'};
+function viewMedia() {
+  if (!S.media.length && !MF.status) MF.status = S.thumbs.length ? 'thumbs' : S.missingRefs.length ? 'missing' : '';
+  const linked = S.media.filter(m => m.msgs.length).length;
+  const chatOpts = S.chats.filter(c => c.mediaCount).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('');
+  $('#side').innerHTML = `
+    <div class="sidehead"><h2>Mídias</h2></div>
+    <div class="sidebody"><div class="sidepad">
+      <div class="searchbox" style="margin:0">${ICON_SEARCH}<input class="f" id="mq" placeholder="Nome, extensão ou caminho" value="${esc(MF.q)}"></div>
+      <div class="flabel">Formato</div><select class="f" id="mKind"><option value="">Todos</option><option value="image">Imagens</option><option value="video">Vídeos</option><option value="audio">Áudios</option><option value="document">Documentos</option><option value="other">Outros</option></select>
+      <div class="flabel">Situação</div><select class="f" id="mStatus"><option value="">Arquivos na pasta</option><option value="linked">Vinculados a mensagens</option><option value="orphan">Sem mensagem correspondente</option><option value="missing">Referências do banco sem arquivo</option><option value="thumbs">Miniaturas gravadas no banco</option></select>
+      <div class="flabel">Conversa</div><select class="f" id="mChat"><option value="">Todas</option>${chatOpts}</select>
+      <div class="flabel">Ordenar</div><select class="f" id="mSort"><option value="path">Caminho</option><option value="size">Tamanho</option><option value="date">Data da mensagem</option></select>
+      <div class="cards" style="padding:4px 0;grid-template-columns:1fr 1fr">
+        <div class="card"><small>Arquivos na pasta</small><b>${nf(S.media.length)}</b></div>
+        <div class="card"><small>Vinculados</small><b>${nf(linked)}</b></div>
+        <div class="card"><small>Sem mensagem</small><b>${nf(S.media.length - linked)}</b></div>
+        <div class="card"><small>Refs. sem arquivo</small><b>${nf(S.missingRefs.length)}</b></div>
+        <div class="card" style="grid-column:span 2"><small>Miniaturas gravadas no banco</small><b>${nf(S.thumbs.length)}</b></div>
+      </div>
+      ${!S.media.length ? `<p style="font-size:12px;margin:0;color:var(--warn-ink);background:var(--warn-bg);padding:8px 10px;border-radius:8px">A pasta aberta não contém arquivos de mídia. ${S.thumbs.length ? 'São exibidas as miniaturas de baixa resolução que o próprio banco guarda.' : ''} Para ver os originais, coloque a pasta <b>Media</b> do aparelho junto dos bancos e abra novamente.</p>` : ''}
+      <p class="muted" style="font-size:12px;margin:0">Vínculo: primeiro pelo caminho relativo gravado no banco; se não houver, pelo nome do arquivo quando ele é único na pasta. Nomes repetidos são sinalizados como ambíguos.</p>
+    </div></div>`;
+  $('#mKind').value = MF.kind; $('#mStatus').value = MF.status; $('#mChat').value = MF.chat; $('#mSort').value = MF.sort;
+  const upd = () => { Object.assign(MF, {q: $('#mq').value, kind: $('#mKind').value, status: $('#mStatus').value, chat: $('#mChat').value, sort: $('#mSort').value}); S.mediaShown = 240; renderMediaGrid(); };
+  $('#mq').oninput = upd; ['#mKind', '#mStatus', '#mChat', '#mSort'].forEach(s => $(s).onchange = upd);
+  S.mediaShown = 240; renderMediaGrid();
+}
+function firstTs(e) { let t = Infinity; for (const k of e.msgs) { const ts = S.msgs[k].ts; if (ts != null && ts < t) t = ts; } return t; }
+function renderMediaGrid() {
+  const re = buildRe(MF.q);
+  if (MF.status === 'missing') {
+    let list = S.missingRefs.filter(r => (!MF.chat || S.msgs[r.k].chat === MF.chat) && (!re || reTest(re, r.a.path)) && (!MF.kind || (kindByExt[extOf(r.a.path)] || 'other') === MF.kind));
+    $('#main').innerHTML = `<div class="mhead">${backBtn}<div class="ttl"><b>Referências sem arquivo · ${nf(list.length)}</b><small>Anexos registrados no banco cujo arquivo não está na pasta</small></div><button class="btn sm" id="missCsv">CSV</button></div>
+      <div class="mbody"><table class="tbl"><thead><tr><th>Data</th><th>Conversa</th><th>Caminho no banco</th><th>Tamanho</th></tr></thead><tbody>${list.slice(0, 3000).map(r => { const m = S.msgs[r.k]; return `<tr class="click" data-k="${m.k}"><td>${fmtDT(m.ts)}</td><td>${esc(S.chatMap.get(m.chat).name)}</td><td class="mono">${esc(r.a.path)}</td><td>${fmtSize(r.a.size)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    $('#missCsv').onclick = () => download('referencias_sem_arquivo.csv', toCSV([['pk', 'conversa', 'data_utc', 'caminho_banco', 'tamanho_banco'], ...list.map(r => { const m = S.msgs[r.k]; return [m.id, S.chatMap.get(m.chat).name, m.ts != null ? new Date(m.ts).toISOString() : '', r.a.path, r.a.size]; })]));
+    $('.tbl').onclick = e => { const tr = e.target.closest('[data-k]'); if (tr) { const m = S.msgs[+tr.dataset.k]; openChat(m.chat, m.k); } };
+    return;
+  }
+  const thumbsMode = MF.status === 'thumbs';
+  let list = (thumbsMode ? S.thumbs : S.media).filter(e => {
+    if (MF.kind && (thumbsMode ? (e.msgKind || 'image') : e.kind) !== MF.kind) return false;
+    if (MF.status === 'linked' && !e.msgs.length) return false;
+    if (MF.status === 'orphan' && e.msgs.length) return false;
+    if (MF.chat && !e.msgs.some(k => S.msgs[k].chat === MF.chat)) return false;
+    if (re && !reTest(re, e.path)) return false;
+    return true;
+  });
+  if (MF.sort === 'size') list.sort((a, b) => b.size - a.size);
+  else if (MF.sort === 'date') list.sort((a, b) => firstTs(a) - firstTs(b));
+  else list.sort((a, b) => a.path.localeCompare(b.path));
+  S.mediaList = list;
+  const n = Math.min(list.length, S.mediaShown);
+  $('#main').innerHTML = `<div class="mhead">${backBtn}<div class="ttl"><b>${nf(list.length)} ${thumbsMode ? 'miniatura(s) do banco' : 'arquivo(s)'}</b><small>${thumbsMode ? 'Pré-visualizações em baixa resolução gravadas no banco de dados; não são os arquivos originais' : 'Clique para ampliar, ver metadados, hash e mensagens vinculadas'}</small></div><button class="btn sm" id="mCsv">Inventário CSV</button></div>
+    <div class="mbody"><div class="mgrid" id="mgrid">${list.slice(0, n).map((e, i) => {
+      const pv = e.kind === 'image' ? `<img loading="lazy" src="${fileUrl(e)}" alt="">` : e.kind === 'video' ? ICON_VIDEO : e.kind === 'audio' ? ICON_AUDIO : ICON_FILE;
+      const ch = e.msgs.length ? S.chatMap.get(S.msgs[e.msgs[0]].chat).name : 'sem mensagem';
+      const label = e.thumb ? (e.msgs.length ? fmtDT(S.msgs[e.msgs[0]].ts, false) : 'miniatura') : e.name;
+      const sub = e.thumb ? `Miniatura ${esc(KIND_PT[e.msgKind] || '')} · ${fmtSize(e.size)}` : `${esc(e.ext.toUpperCase())} · ${fmtSize(e.size)}`;
+      return `<div class="mcard" data-i="${i}"><div class="mprev">${pv}</div><div class="minfo"><b title="${esc(e.path)}">${esc(label)}</b>${sub}<br>${e.msgs.length ? '🔗 ' : '⚪ '}${esc(ch)}</div></div>`;
+    }).join('')}</div>${list.length > n ? `<div class="loadmore"><button class="btn" id="mMore">Mostrar mais (${nf(list.length - n)})</button></div>` : ''}</div>`;
+  $('#mgrid').onclick = e => { const c = e.target.closest('[data-i]'); if (c) openLightbox(S.mediaList, +c.dataset.i); };
+  if ($('#mMore')) $('#mMore').onclick = () => { S.mediaShown += 480; renderMediaGrid(); };
+  $('#mCsv').onclick = () => download(thumbsMode ? 'inventario_miniaturas.csv' : 'inventario_midias.csv', toCSV([['caminho', 'tamanho', 'modificado_em', 'tipo', 'sha256', 'manifesto_sha256', 'mensagens_vinculadas'], ...list.map(e => [e.path, e.size, e.mtime ? new Date(e.mtime).toISOString() : '', e.kind, e.sha256 || '', e.manifest?.sha256 || '', e.msgs.map(k => S.dbs[S.msgs[k].src].name + '#' + S.msgs[k].id).join(' ')])]));
+}
+
+/* ---------- lightbox ---------- */
+function openLightbox(list, i) {
+  const lb = $('#lightbox'); const e = list[i]; if (!e) return;
+  const u = fileUrl(e);
+  const stage = e.kind === 'image' ? `<img src="${u}" alt="">` : e.kind === 'video' ? `<video src="${u}" controls autoplay></video>` : e.kind === 'audio' ? `<div style="text-align:center;color:#fff">${ICON_AUDIO.replace('class="i"', 'class="i" style="width:90px;height:90px"')}<br><audio src="${u}" controls autoplay style="width:360px;max-width:80vw"></audio></div>` : `<div style="text-align:center;color:#fff">${ICON_FILE.replace('class="i"', 'class="i" style="width:90px;height:90px"')}<p>${esc(e.name)}</p><a class="btn" href="${u}" download="${esc(e.name)}">Salvar cópia</a></div>`;
+  lb.innerHTML = `<div class="stage">${stage}${i > 0 ? '<button class="nav" id="lbPrev" style="left:16px">‹</button>' : ''}${i < list.length - 1 ? '<button class="nav" id="lbNext" style="right:16px">›</button>' : ''}</div>
+    <div class="lbinfo"><div class="mhead"><button class="iconbtn" id="lbClose">${ICON_CLOSE}</button><div class="ttl"><b>${esc(e.name)}</b><small>${i + 1} de ${list.length}</small></div></div>
+    <div class="sec"><h4>Arquivo</h4>${kv([['Caminho', `<span class="mono">${esc(e.path)}</span>`], ['Tamanho', fmtSize(e.size) + ` (${nf(e.size)} bytes)`], ['Modificado (sistema)', fmtDT(e.mtime)], ['Tipo', esc(e.kind) + ' · ' + esc(e.ext)], ['SHA-256', `<span class="mono" id="h-${e.idx}">${e.sha256 ? esc(e.sha256) : 'calculando…'}</span>`], ['Manifesto', `<span id="mf-${e.idx}">${manifestStatus(e)}</span>`]])}
+    <p class="muted" style="font-size:11px">${e.thumb ? '<b style="color:var(--danger)">Miniatura extraída de um campo BLOB do banco de dados.</b> É uma pré-visualização em baixa resolução gerada pelo WhatsApp, não o arquivo original; o SHA-256 acima é o do BLOB.' : 'A data de modificação é a do sistema de arquivos onde a pasta está, não necessariamente a do aparelho.'}</p></div>
+    <div class="sec"><h4>Mensagens vinculadas (${e.msgs.length})</h4>${e.msgs.map(k => { const m = S.msgs[k]; return `<div class="res" data-k="${k}" style="padding:8px 0"><div class="top"><b>${esc(S.chatMap.get(m.chat).name)}</b><span>${fmtDT(m.ts)}</span></div><div class="t">${esc(m.sender)}${m.text ? ': ' + esc(m.text.slice(0, 200)) : ''}</div><div class="cap">${esc(m.media.find(a => a.entry === e)?.match || '')}</div></div>`; }).join('') || '<p class="muted">Nenhuma mensagem do banco referencia este arquivo (pelos critérios de vínculo).</p>'}</div>
+    <div class="sec"><a class="btn" href="${u}" download="${esc(e.name)}">${ICON_DL} Salvar cópia</a></div></div>`;
+  lb.hidden = false;
+  const close = () => { lb.hidden = true; lb.innerHTML = ''; document.removeEventListener('keydown', key); };
+  const key = ev => { if (ev.key === 'Escape') close(); if (ev.key === 'ArrowLeft' && i > 0) { close(); openLightbox(list, i - 1); } if (ev.key === 'ArrowRight' && i < list.length - 1) { close(); openLightbox(list, i + 1); } };
+  document.addEventListener('keydown', key);
+  $('#lbClose').onclick = close;
+  if ($('#lbPrev')) $('#lbPrev').onclick = () => { close(); openLightbox(list, i - 1); };
+  if ($('#lbNext')) $('#lbNext').onclick = () => { close(); openLightbox(list, i + 1); };
+  $('.lbinfo').onclick = ev => { const r = ev.target.closest('.res[data-k]'); if (r) { close(); const m = S.msgs[+r.dataset.k]; openChat(m.chat, m.k); } };
+  hashMedia(e.idx).then(() => { const el = $(`#mf-${e.idx}`); if (el) el.innerHTML = manifestStatus(e); });
+}
+
+/* ======================================================================
+   ANÁLISE
+   ====================================================================== */
+const STOP = new Set(('a o e é de da do das dos que em um uma para por com não nao na no nas nos se os as ao aos à às mas mais como foi ser ter tem tá ta to tô eu tu ele ela eles elas você voce vc vcs me te lhe nos isso isto esse essa este esta aquele aquela meu minha seu sua teu tua já ja só so também tambem quando onde porque pq q ai aí la lá aqui então entao vai vou bem muito pra pro tbm tb kkk kkkk kkkkk rs rsrs haha hahaha sim ok né ne ou até ate sobre sem depois antes agora hoje ainda era são sao estou está esta estava tava fazer faz fez tudo nada todo toda dia the and you for are was'.split(' ')));
+function viewStats() {
+  $('#side').innerHTML = `
+    <div class="sidehead"><h2>Análise</h2></div>
+    <div class="searchbox">${ICON_SEARCH}<input class="f" id="stQ" placeholder="Filtrar conversas"></div>
+    <div class="sidebody" id="stList"></div>`;
+  const draw = () => {
+    const re = buildRe($('#stQ').value);
+    const list = S.chats.filter(c => !re || reTest(re, c.name) || reTest(re, c.jid)).sort((a, b) => b.msgs.length - a.msgs.length);
+    $('#stList').innerHTML = `<div class="citem ${!S.statsScope ? 'on' : ''}" data-key=""><div class="av" style="background:var(--accent)">Σ</div><div class="cbody"><div class="cname">Todo o acervo</div><div class="cprev">${nf(S.msgs.length)} mensagens</div></div></div>` +
+      list.map(c => `<div class="citem ${S.statsScope === c.key ? 'on' : ''}" data-key="${esc(c.key)}">${avatar(c.name, c.isGroup)}<div class="cbody"><div class="cname">${esc(c.name)}</div><div class="cprev">${nf(c.msgs.length)} mensagens</div></div></div>`).join('');
+  };
+  $('#stQ').oninput = draw;
+  $('#stList').onclick = e => { const it = e.target.closest('[data-key]'); if (!it) return; S.statsScope = it.dataset.key; draw(); renderStats(); showDetail(); };
+  draw(); renderStats();
+}
+function hbars(items, {max, click} = {}) {
+  max = max || Math.max(1, ...items.map(x => x[1]));
+  return items.map(([l, v, data]) => `<div class="hbar ${click ? 'click' : ''}" ${data != null ? `data-v="${esc(data)}"` : ''}><span class="lb" title="${esc(l)}">${esc(l)}</span><span class="tr"><span class="fl" style="display:block;width:${(100 * v / max).toFixed(1)}%"></span></span><span class="v">${nf(v)}</span></div>`).join('');
+}
+function vbars(vals, labels, title) {
+  const max = Math.max(1, ...vals);
+  return `<div class="vbars">${vals.map((v, i) => `<div style="height:${(100 * v / max).toFixed(1)}%" title="${esc(labels[i])}: ${nf(v)}"></div>`).join('')}</div><div class="vlabels">${labels.map((l, i) => `<span>${vals.length > 24 ? (i % Math.ceil(vals.length / 12) === 0 ? esc(l) : '') : esc(l)}</span>`).join('')}</div>`;
+}
+function renderStats() {
+  const ch = S.statsScope ? S.chatMap.get(S.statsScope) : null;
+  const msgs = ch ? ch.msgs.map(k => S.msgs[k]) : S.msgs;
+  const valid = msgs.filter(m => tsValid(m.ts)), bad = msgs.length - valid.length;
+  const out = msgs.filter(m => m.mine).length;
+  const kinds = new Map(), byHour = Array(24).fill(0), byWd = Array(7).fill(0), heat = Array.from({length: 7}, () => Array(24).fill(0)), byMonth = new Map(), days = new Set(), senders = new Map(), words = new Map();
+  for (const m of msgs) {
+    kinds.set(m.kind, (kinds.get(m.kind) || 0) + 1);
+    const sk = m.mine ? 'Você (proprietário)' : (m.sender || '?');
+    senders.set(sk, (senders.get(sk) || 0) + 1);
+    if (m.text && m.kind !== 'system') for (const w of fold(m.text).match(/[\p{L}\p{N}]{4,}/gu) || []) if (!STOP.has(w) && !/^\d+$/.test(w)) words.set(w, (words.get(w) || 0) + 1);
+  }
+  for (const m of valid) { const p = parts(m.ts); byHour[p.h]++; byWd[p.wd]++; heat[p.wd][p.h]++; const mk = `${p.y}-${p2(p.mo + 1)}`; byMonth.set(mk, (byMonth.get(mk) || 0) + 1); days.add(dayKey(m.ts)); }
+  // preenche meses vazios
+  const mkeys = [...byMonth.keys()].sort(); const months = [];
+  if (mkeys.length) { let [y, mo] = mkeys[0].split('-').map(Number); const [ly, lm] = mkeys[mkeys.length - 1].split('-').map(Number); while (y < ly || (y === ly && mo <= lm)) { const k = `${y}-${p2(mo)}`; months.push([k, byMonth.get(k) || 0]); mo++; if (mo > 12) { mo = 1; y++; } if (months.length > 600) break; } }
+  const first = valid.reduce((a, m) => Math.min(a, m.ts), Infinity), last = valid.reduce((a, m) => Math.max(a, m.ts), -Infinity);
+  const withMedia = msgs.filter(m => m.media.length).length, linked = msgs.filter(m => m.media.some(a => a.entry)).length;
+  const topChats = ch ? null : [...S.chats].sort((a, b) => b.msgs.length - a.msgs.length).slice(0, 15);
+  const heatMax = Math.max(1, ...heat.flat());
+  const topSenders = [...senders].sort((a, b) => b[1] - a[1]).slice(0, 15);
+  const topWords = [...words].sort((a, b) => b[1] - a[1]).slice(0, 60);
+  const title = ch ? ch.name : 'Todo o acervo';
+  $('#main').innerHTML = `
+    <div class="mhead">${backBtn}<div class="ttl"><b>Análise · ${esc(title)}</b><small>${esc(tzLabel())} · gráficos temporais usam apenas timestamps plausíveis</small></div>${ch ? `<button class="btn sm" onclick="openChat('${esc(ch.key)}')">Abrir conversa</button>` : ''}</div>
+    ${bad ? `<div class="notice">⚠ ${nf(bad)} de ${nf(msgs.length)} mensagens (${pct(bad, msgs.length)}) têm timestamp fora do intervalo plausível (antes de 2009 ou no futuro) e foram excluídas dos gráficos temporais. Verifique o valor bruto nos dados da mensagem.</div>` : ''}
+    <div class="mbody">
+      <div class="cards">
+        ${[['Mensagens', nf(msgs.length)], ['Enviadas', nf(out) + ' · ' + pct(out, msgs.length)], ['Recebidas', nf(msgs.length - out) + ' · ' + pct(msgs.length - out, msgs.length)], ch ? ['Participantes', nf(senders.size)] : ['Conversas', nf(S.chats.length) + ' (' + nf(S.chats.filter(c => c.isGroup).length) + ' grupos)'],
+          ['Com anexo', nf(withMedia)], ['Anexo localizado', nf(linked) + ' · ' + pct(linked, withMedia)], ['Primeira (válida)', isFinite(first) ? fmtD(first) : '—'], ['Última (válida)', isFinite(last) ? fmtD(last) : '—'], ['Dias com atividade', nf(days.size)], ['Média por dia ativo', days.size ? (valid.length / days.size).toFixed(1).replace('.', ',') : '—']]
+          .map(([l, v]) => `<div class="card"><small>${l}</small><b>${v}</b></div>`).join('')}
+      </div>
+      <div class="panels">
+        <div class="panel" style="grid-column:1/-1"><h4>Mensagens por mês</h4><div class="sub">${months.length ? esc(months[0][0]) + ' a ' + esc(months[months.length - 1][0]) : 'sem datas válidas'}</div>${months.length ? vbars(months.map(x => x[1]), months.map(x => x[0])) : ''}</div>
+        <div class="panel"><h4>Por hora do dia</h4><div class="sub">Distribuição de ${nf(valid.length)} mensagens</div>${vbars(byHour, byHour.map((_, i) => p2(i)))}</div>
+        <div class="panel"><h4>Por dia da semana</h4><div class="sub">&nbsp;</div>${vbars(byWd, WDS)}</div>
+        <div class="panel" style="grid-column:1/-1"><h4>Mapa de calor: dia da semana × hora</h4><div class="sub">Cores mais intensas = mais mensagens</div>
+          <div class="heat"><span></span>${byHour.map((_, h) => `<span style="text-align:center">${h % 3 === 0 ? p2(h) : ''}</span>`).join('')}${heat.map((row, wd) => `<span>${WDS[wd]}</span>${row.map((v, h) => `<i style="opacity:${v ? (0.12 + 0.88 * v / heatMax).toFixed(2) : 0.05}" title="${WDS[wd]} ${p2(h)}h: ${nf(v)}"></i>`).join('')}`).join('')}</div></div>
+        <div class="panel"><h4>Tipos de mensagem</h4><div class="sub">&nbsp;</div>${hbars([...kinds].sort((a, b) => b[1] - a[1]).map(([k, v]) => [KIND_PT[k] || k, v]))}</div>
+        <div class="panel"><h4>${ch ? 'Remetentes' : 'Remetentes mais ativos'}</h4><div class="sub">Clique para buscar as mensagens</div><div id="stSenders">${hbars(topSenders.map(([n, v]) => [n, v, n]), {click: true})}</div></div>
+        ${topChats ? `<div class="panel"><h4>Conversas com mais mensagens</h4><div class="sub">Clique para analisar</div><div id="stChats">${hbars(topChats.map(c => [c.name, c.msgs.length, c.key]), {click: true})}</div></div>` : ''}
+        <div class="panel" style="grid-column:1/-1"><h4>Palavras mais frequentes</h4><div class="sub">4+ letras, sem palavras comuns, acentos ignorados. Clique para buscar.</div><div class="words" id="stWords">${topWords.map(([w, v]) => `<button data-w="${esc(w)}">${esc(w)} <small>${nf(v)}</small></button>`).join('') || '<span class="muted">sem texto</span>'}</div></div>
+        <div class="panel" style="grid-column:1/-1"><h4>Frequência de termos</h4><div class="sub">Um termo por linha. Conta mensagens que contêm cada termo (ignora acentos) neste escopo.</div>
+          <textarea class="f" id="terms" rows="4" placeholder="ex.:\ndinheiro\npix\nencontro">${esc(S.terms || '')}</textarea><div style="margin:8px 0"><button class="btn primary sm" id="termGo">Contar</button></div><div id="termOut"></div></div>
+      </div>
+    </div>`;
+  const toSearch = (patch) => { Object.assign(SF, {q: '', regex: false, word: false, meta: false, chat: ch ? ch.key : '', sender: '', dir: '', kind: '', from: '', to: '', starred: false, media: '', marked: false}, patch); setView('search'); runSearch(); };
+  $('#stSenders').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v; if (v.startsWith('Você')) toSearch({dir: 'out'}); else toSearch({sender: v.replace(/^~/, '')}); };
+  if ($('#stChats')) $('#stChats').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { S.statsScope = b.dataset.v; viewStats(); } };
+  $('#stWords').onclick = e => { const b = e.target.closest('[data-w]'); if (b) toSearch({q: b.dataset.w, word: true}); };
+  $('#termGo').onclick = () => {
+    S.terms = $('#terms').value;
+    const terms = S.terms.split('\n').map(s => s.trim()).filter(Boolean);
+    const rows = terms.map(t => { const re = buildRe(t); let n = 0; const per = new Map(); for (const m of msgs) if (reTest(re, m.text)) { n++; per.set(m.chat, (per.get(m.chat) || 0) + 1); } return [t, n, per]; });
+    $('#termOut').innerHTML = hbars(rows.map(([t, n]) => [t, n, t]), {click: true}) + (ch ? '' : rows.filter(r => r[1]).map(([t, n, per]) => `<div class="cap" style="margin:2px 0 6px">“${esc(t)}”: ${[...per].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => esc(S.chatMap.get(k).name) + ' (' + v + ')').join(', ')}</div>`).join(''));
+    $('#termOut').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toSearch({q: b.dataset.v}); };
+  };
+  if (S.terms) $('#termGo').click();
+}
+
+/* ======================================================================
+   CONTATOS
+   ====================================================================== */
+function viewContacts() {
+  // contatos da agenda + JIDs das conversas sem contato
+  const all = [...S.contacts];
+  const known = new Set(all.map(c => c.jid).filter(Boolean));
+  for (const ch of S.chats) if (ch.type === 'individual' && ch.jid && !known.has(ch.jid)) all.push({name: '', phone: '', jid: ch.jid, origin: 'somente conversa', chat: ch});
+  $('#side').innerHTML = `<div class="sidehead"><h2>Contatos</h2><button class="btn sm" id="ctCsv">CSV</button></div>
+    <div class="searchbox">${ICON_SEARCH}<input class="f" id="ctQ" placeholder="Nome, telefone ou JID"></div>
+    <div class="chips" id="ctChips"><button class="chip on" data-f="">Todos (${nf(all.length)})</button><button class="chip" data-f="chat">Com conversa</button><button class="chip" data-f="nochat">Sem conversa</button><button class="chip" data-f="wa">Usuários WhatsApp</button></div>
+    <div class="sidebody" id="ctList"></div>`;
+  let f = '';
+  const draw = () => {
+    const re = buildRe($('#ctQ').value);
+    const list = all.filter(c => (!re || reTest(re, c.name) || reTest(re, c.waName) || reTest(re, c.phone) || reTest(re, c.jid)) && (f !== 'chat' || c.chat) && (f !== 'nochat' || !c.chat) && (f !== 'wa' || c.jid))
+      .sort((a, b) => (a.name || a.jid).localeCompare(b.name || b.jid, 'pt-BR'));
+    $('#ctList').innerHTML = list.slice(0, 2000).map((c, i) => `<div class="citem" data-i="${all.indexOf(c)}">${avatar(c.name || c.jid, false)}<div class="cbody"><div class="crow"><span class="cname">${hl(c.name || c.waName || jidPretty(c.jid) || '(sem nome)', re)}</span>${c.chat ? `<span class="badge">${nf(c.chat.msgs.length)}</span>` : ''}</div><div class="cprev">${hl([c.phone, c.jid].filter(Boolean).join(' · '), re)}</div></div></div>`).join('') || '<div class="empty">Nenhum contato.</div>';
+  };
+  $('#ctQ').oninput = draw;
+  $('#ctChips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; f = b.dataset.f; $$('#ctChips .chip').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  $('#ctList').onclick = e => { const it = e.target.closest('[data-i]'); if (it) showContact(all[+it.dataset.i]); };
+  $('#ctCsv').onclick = () => download('contatos.csv', toCSV([['nome', 'nome_whatsapp', 'telefone', 'jid', 'origem', 'mensagens_na_conversa', 'grupos_em_comum'], ...all.map(c => [c.name, c.waName || pushNames.get(c.jid) || '', c.phone, c.jid, c.origin, c.chat ? c.chat.msgs.length : '', groupsOf(c.jid).map(g => g.name).join(' | ')])]));
+  draw();
+  $('#main').innerHTML = `<div class="empty"><h3>Contatos</h3><p>${nf(S.contacts.length)} registros de agenda e ${nf(all.length - S.contacts.length)} interlocutores encontrados apenas nas conversas. Selecione um contato para ver conversas e grupos em comum.</p></div>`;
+}
+function groupsOf(jid) { if (!jid) return []; return S.chats.filter(g => g.isGroup && (g.members.some(p => p.jid === jid) || g.msgs.some(k => S.msgs[k].senderJid === jid))); }
+function showContact(c) {
+  const groups = groupsOf(c.jid);
+  const sentInGroups = c.jid ? S.msgs.filter(m => m.senderJid === c.jid && S.chatMap.get(m.chat).isGroup).length : 0;
+  $('#main').innerHTML = `<div class="mhead">${backBtn}${avatar(c.name || c.jid, false, 'sm')}<div class="ttl"><b>${esc(c.name || c.waName || jidPretty(c.jid) || '(sem nome)')}</b><small>${esc(c.jid || 'sem JID')}</small></div>${c.chat ? `<button class="btn sm" id="ctOpen">Abrir conversa</button>` : ''}</div>
+    <div class="mbody">
+      <div class="sec">${kv([['Nome (agenda)', esc(c.name || '—')], c.waName ? ['Nome no WhatsApp', esc(c.waName)] : null, pushNames.get(c.jid) ? ['Push name', esc(pushNames.get(c.jid))] : null, ['Telefone', esc(c.phone || '—')], ['JID', `<span class="mono">${esc(c.jid || '—')}</span>`], ['Origem do registro', esc(c.origin)], c.about ? ['Recado', esc(c.about)] : null,
+        ['Conversa individual', c.chat ? `${nf(c.chat.msgs.length)} mensagens · ${fmtD(c.chat.first)} a ${fmtD(c.chat.last)}` : 'não há'], ['Mensagens em grupos', nf(sentInGroups)]])}</div>
+      <div class="sec"><h4>Grupos em comum (${groups.length})</h4>${groups.map(g => `<div class="citem" data-key="${esc(g.key)}">${avatar(g.name, true)}<div class="cbody"><div class="cname">${esc(g.name)}</div><div class="cprev">${nf(g.msgs.length)} mensagens · ${nf(g.msgs.filter(k => S.msgs[k].senderJid === c.jid).length)} deste contato</div></div></div>`).join('') || '<p class="muted">Nenhum.</p>'}</div>
+    </div>`;
+  if ($('#ctOpen')) $('#ctOpen').onclick = () => openChat(c.chat.key);
+  $('#main .mbody').onclick = e => { const it = e.target.closest('[data-key]'); if (it) openChat(it.dataset.key); };
+  showDetail();
+}
+
+/* ======================================================================
+   MARCAÇÕES / RELATÓRIO
+   ====================================================================== */
+function viewMarks() {
+  const list = [...S.marks.entries()].map(([uid, mk]) => ({m: msgByUid(uid), mk, uid})).filter(x => x.m).sort((a, b) => (a.m.ts ?? 0) - (b.m.ts ?? 0));
+  const lost = S.marks.size - list.length;
+  $('#side').innerHTML = `<div class="sidehead"><h2>Marcações</h2></div><div class="sidebody"><div class="sidepad">
+    <p class="muted" style="font-size:13px;margin:0">Mensagens marcadas como evidência ficam salvas neste navegador, associadas ao hash dos bancos abertos. Exporte o relatório para registrar no laudo.</p>
+    <div class="flabel">Caso / procedimento</div><input class="f" id="cCaso" value="${esc(S.caseInfo.caso)}">
+    <div class="flabel">Perito / analista</div><input class="f" id="cPerito" value="${esc(S.caseInfo.perito)}">
+    <div class="flabel">Observações gerais</div><textarea class="f" id="cObs" rows="4">${esc(S.caseInfo.obs)}</textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="repHtml">Relatório HTML</button><button class="btn" id="repCsv">CSV</button><button class="btn" id="repJson">Backup (JSON)</button><button class="btn" id="repImp">Importar</button></div>
+    ${lost ? `<p class="bad" style="font-size:12px">${lost} marcação(ões) não correspondem a mensagens desta pasta.</p>` : ''}
+  </div></div>`;
+  const saveCase = () => { S.caseInfo = {caso: $('#cCaso').value, perito: $('#cPerito').value, obs: $('#cObs').value}; saveMarks(); };
+  ['#cCaso', '#cPerito', '#cObs'].forEach(s => $(s).oninput = saveCase);
+  const extra = () => `<table><tr><th>Caso</th><td>${esc(S.caseInfo.caso)}</td></tr><tr><th>Perito</th><td>${esc(S.caseInfo.perito)}</td></tr><tr><th>Observações</th><td style="white-space:pre-wrap">${esc(S.caseInfo.obs)}</td></tr></table>`;
+  $('#repHtml').onclick = async () => { busy(true, 'Calculando hashes das mídias marcadas…'); for (const x of list) for (const a of x.m.media) if (a.entry) await hashMedia(a.entry.idx); busy(false); download('relatorio_marcacoes.html', transcriptHtml('Relatório de mensagens marcadas', list.map(x => x.m), extra()), 'text/html;charset=utf-8'); };
+  $('#repCsv').onclick = () => download('marcacoes.csv', toCSV([MSG_HEAD, ...list.map(x => msgRow(x.m))]));
+  $('#repJson').onclick = () => download('marcacoes_backup.json', JSON.stringify({tool: 'Visualizador Pericial WhatsApp', version: VERSION, exported: new Date().toISOString(), sources: S.dbs.map(d => ({file: d.path, sha256: d.sha256})), caseInfo: S.caseInfo, marks: Object.fromEntries(S.marks)}, null, 2), 'application/json');
+  $('#repImp').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json'; inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); let n = 0; for (const [k, v] of Object.entries(j.marks || {})) if (!S.marks.has(k)) { S.marks.set(k, v); n++; } if (j.caseInfo && !S.caseInfo.caso) S.caseInfo = j.caseInfo; saveMarks(); toast(`${n} marcação(ões) importada(s)`); viewMarks(); } catch (err) { toast('Arquivo inválido: ' + err.message); } }; inp.click(); };
+  $('#main').innerHTML = `<div class="mhead">${backBtn}<div class="ttl"><b>${nf(list.length)} mensagem(ns) marcada(s)</b><small>Ordem cronológica · ${esc(tzLabel())}</small></div></div>
+    <div class="mbody">${list.map(({m, mk}) => { const ch = S.chatMap.get(m.chat); return `<div class="res" data-k="${m.k}"><div class="top"><span><b>${esc(ch.name)}</b> — ${esc(m.sender)}</span><span>${fmtDT(m.ts)}</span></div><div class="t">${m.text ? esc(m.text) : esc(mediaLabel(m))}${m.media.map(a => `<div class="cap">📎 ${esc(a.entry ? a.entry.path : a.path + ' (ausente)')}</div>`).join('')}</div>${mk.note ? `<div style="margin-top:4px;font-size:13px"><span class="tag">nota</span>${esc(mk.note)}</div>` : ''}<div class="cap">${esc(m.uid)} · marcada em ${esc(fmtDT(Date.parse(mk.at)))}</div></div>`; }).join('') || '<div class="empty"><h3>Nenhuma marcação</h3><p>Abra uma conversa, clique em uma mensagem e use “Marcar como evidência”. Na busca global também é possível marcar todos os resultados.</p></div>'}</div>`;
+  $('#main .mbody').onclick = e => { const r = e.target.closest('[data-k]'); if (r) { const m = S.msgs[+r.dataset.k]; openChat(m.chat, m.k); showMsgInfo(m); } };
+}
+
+/* ======================================================================
+   SQL
+   ====================================================================== */
+let sqlDb = 0;
+function viewSQL() {
+  $('#side').innerHTML = `<div class="sidehead"><h2>Banco de dados</h2></div>
+    <div class="sidepad" style="padding-bottom:6px"><select class="f" id="sqlDb">${S.dbs.map((d, i) => `<option value="${i}">${esc(d.name)} · ${esc(kindLabel(d.kind))}</option>`).join('')}</select></div>
+    <div class="sidebody tlist" id="tblList"></div>`;
+  $('#sqlDb').value = sqlDb;
+  const drawTables = () => {
+    const d = S.dbs[sqlDb];
+    $('#tblList').innerHTML = d.tables.map(t => { let n = '?'; try { n = d.db.exec(`SELECT COUNT(*) FROM "${t.replace(/"/g, '""')}"`)[0].values[0][0]; } catch {} return `<div data-t="${esc(t)}"><span>${esc(t)}</span><span class="muted">${nf(n)}</span></div>`; }).join('');
+  };
+  $('#sqlDb').onchange = e => { sqlDb = +e.target.value; drawTables(); };
+  $('#tblList').onclick = e => { const it = e.target.closest('[data-t]'); if (!it) return; $('#sqlQ').value = `SELECT * FROM "${it.dataset.t}" LIMIT 500;`; runSQL(); showDetail(); };
+  drawTables();
+  $('#main').innerHTML = `<div class="mhead">${backBtn}<div class="ttl"><b>Consulta SQL</b><small>Executada sobre uma cópia em memória; o arquivo original nunca é alterado</small></div></div>
+    <div class="sqlbox"><textarea class="f" id="sqlQ" spellcheck="false">${esc(S.lastSql || "SELECT name, type FROM sqlite_master ORDER BY type, name;")}</textarea>
+      <div style="display:flex;gap:8px;align-items:center"><button class="btn primary" id="sqlRun">Executar (Ctrl+Enter)</button><button class="btn" id="sqlCsv" disabled>CSV</button><span class="muted" id="sqlInfo" style="font-size:12px"></span></div></div>
+    <div class="mbody" id="sqlOut"></div>`;
+  $('#sqlRun').onclick = runSQL;
+  $('#sqlQ').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runSQL(); } };
+}
+function runSQL() {
+  const d = S.dbs[sqlDb], q = $('#sqlQ').value; S.lastSql = q;
+  const t0 = performance.now();
+  try {
+    const res = d.db.exec(q);
+    const r = res[res.length - 1];
+    if (!r) { $('#sqlOut').innerHTML = '<div class="empty">Comando executado (sem resultado).</div>'; $('#sqlInfo').textContent = ''; return; }
+    const show = r.values.slice(0, 3000);
+    const cell = v => v instanceof Uint8Array ? `<span class="muted">&lt;BLOB ${v.length} bytes&gt;</span>` : v === null ? '<span class="muted">NULL</span>' : esc(v);
+    $('#sqlOut').innerHTML = `<table class="tbl"><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${show.map(row => `<tr>${row.map(v => `<td>${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    $('#sqlInfo').textContent = `${nf(r.values.length)} linha(s) em ${(performance.now() - t0).toFixed(0)} ms${r.values.length > 3000 ? ' · exibindo 3.000 (CSV traz todas)' : ''}`;
+    $('#sqlCsv').disabled = false;
+    $('#sqlCsv').onclick = () => download(`consulta_${safeName(d.name)}.csv`, toCSV([r.columns, ...r.values.map(row => row.map(v => v instanceof Uint8Array ? '<BLOB ' + v.length + ' bytes>' : v))]));
+  } catch (err) { $('#sqlOut').innerHTML = `<div class="empty bad">${esc(err.message)}</div>`; $('#sqlInfo').textContent = ''; }
+}
+
+/* ======================================================================
+   FONTES E INTEGRIDADE
+   ====================================================================== */
+function invSummary() {
+  const per = {}; for (const m of S.msgs) if (m.inv) for (const f of Object.keys(m.inv)) per[f] = (per[f] || 0) + 1;
+  const contacts = S.contacts.filter(c => c.invJid).length;
+  return Object.entries(per).map(([f, v]) => `${f}: ${nf(v)}`).join(' · ') + (contacts ? ` · contatos (jid): ${nf(contacts)}` : '');
+}
+function viewSources() {
+  const badTs = S.msgs.filter(m => !tsValid(m.ts)).length;
+  const amb = S.msgs.filter(m => m.media.some(a => a.ambiguous)).length;
+  const orphanMedia = S.media.filter(e => !e.msgs.length).length;
+  const sizeMismatch = S.msgs.filter(m => m.media.some(a => a.entry && a.size && Number(a.size) !== a.entry.size)).length;
+  const orphanChats = S.chats.filter(c => c.orphan).length;
+  const hashed = S.media.filter(e => e.sha256).length;
+  const manOk = S.media.filter(e => e.manifest && e.sha256 && e.sha256 === e.manifest.sha256).length;
+  const manBad = S.media.filter(e => e.manifest && e.sha256 && e.sha256 !== e.manifest.sha256).length;
+  $('#side').innerHTML = `<div class="sidehead"><h2>Fontes</h2></div><div class="sidebody"><div class="sidepad">
+    <div class="card"><small>Pasta</small><b style="font-size:15px">${esc(S.rootName)}</b><div class="muted" style="font-size:12px">${nf(S.files.length)} arquivos · aberta em ${esc(fmtDT(S.loadedAt.getTime()))}</div></div>
+    <div class="card"><small>Bancos SQLite</small><b>${S.dbs.length}</b></div>
+    <div class="card"><small>Mídias com hash calculado</small><b>${nf(hashed)} / ${nf(S.media.length)}</b></div>
+    <button class="btn primary" id="hashAll">Calcular SHA-256 de todas as mídias</button>
+    <button class="btn" id="invCsv">Exportar inventário completo (CSV)</button>
+    <button class="btn" id="logTxt">Exportar log de processamento</button>
+    <p class="muted" style="font-size:12px;margin:0">Esta ferramenta auxilia a triagem e a consulta. Não substitui a cadeia de custódia, a extração forense validada nem o laudo.</p>
+  </div></div>`;
+  $('#main').innerHTML = `<div class="mhead">${backBtn}<div class="ttl"><b>Fontes e integridade</b><small>Hashes SHA-256 calculados neste navegador a partir dos arquivos selecionados</small></div></div>
+    <div class="mbody">
+      <div class="sec"><h4>Bancos de dados</h4><table class="tbl"><thead><tr><th>Arquivo</th><th>Tipo detectado</th><th>Tamanho</th><th>Modificado</th><th>SHA-256</th><th>Manifesto</th></tr></thead><tbody>
+        ${S.dbs.map(d => `<tr><td class="mono">${esc(d.path)}${d.wal ? `<div class="${d.wal.size ? 'bad' : 'muted'}">${d.wal.size ? '⚠' : ''} WAL: ${esc(d.wal.path)} (${fmtSize(d.wal.size)})${d.wal.size ? ' — não consolidado, não lido' : ''}</div>` : ''}</td><td>${esc(kindLabel(d.kind))}<div class="muted">${d.tables.length} tabelas</div></td><td>${fmtSize(d.size)}</td><td>${fmtDT(d.mtime)}</td><td class="mono">${esc(d.sha256 || '—')}</td><td>${d.manifest ? (d.manifest.sha256 === d.sha256 ? '<span class="ok">✔ confere</span>' : `<span class="bad">✖ diverge</span><div class="mono">${esc(d.manifest.sha256)}</div><div class="muted">(arquivo de nome igual; pode ser outra versão)</div>`) : '<span class="muted">—</span>'}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${S.manifest ? `<div class="sec"><h4>Manifesto de integridade</h4>${kv([['Arquivo', `<span class="mono">${esc(S.manifest.path)}</span>`], ['Gerado em', esc(S.manifest.data.generated || '—')], ['Itens de mídia', `${nf(S.manifest.total)} listados · ${nf(S.manifest.found)} localizados na pasta`], ['Conferidos', `<span class="ok">${nf(manOk)} conferem</span> · <span class="${manBad ? 'bad' : 'muted'}">${nf(manBad)} divergem</span> · ${nf(S.manifest.found - manOk - manBad)} sem hash calculado`]])}</div>` : ''}
+      <div class="sec"><h4>Qualidade dos dados</h4><table class="tbl"><tbody>
+        <tr><td>Mensagens com timestamp fora do intervalo plausível</td><td><b class="${badTs ? 'bad' : 'ok'}">${nf(badTs)}</b> ${badTs ? `(${pct(badTs, S.msgs.length)})` : ''}</td></tr>
+        <tr><td>Anexos referenciados no banco sem arquivo na pasta</td><td><b>${nf(S.missingRefs.length)}</b></td></tr>
+        <tr><td>Mensagens com vínculo de mídia ambíguo (nome repetido)</td><td><b class="${amb ? 'bad' : ''}">${nf(amb)}</b></td></tr>
+        <tr><td>Tamanho do arquivo diferente do registrado no banco</td><td><b class="${sizeMismatch ? 'bad' : ''}">${nf(sizeMismatch)}</b></td></tr>
+        <tr><td>Arquivos de mídia sem mensagem correspondente</td><td><b>${nf(orphanMedia)}</b></td></tr>
+        <tr><td>Registros com caracteres invisíveis em identificadores (JID, key_id, media_name)<div class="muted">${esc(invSummary())}</div></td><td><b class="${S.msgs.some(m => m.inv) ? 'bad' : 'ok'}">${nf(S.msgs.filter(m => m.inv).length)}</b></td></tr>
+        <tr><td>Mensagens de conversas inexistentes na tabela de conversas</td><td><b>${nf(orphanChats ? S.chats.filter(c => c.orphan).reduce((n, c) => n + c.msgs.length, 0) : 0)}</b></td></tr>
+      </tbody></table></div>
+      <div class="sec"><h4>Log de processamento</h4><div class="mono" style="max-height:300px;overflow:auto">${S.log.map(l => `<div class="${l.level === 'err' ? 'bad' : ''}">${esc(l.at)} [${esc(l.level)}] ${esc(l.msg)}</div>`).join('')}</div></div>
+    </div>`;
+  $('#hashAll').onclick = async () => {
+    const todo = S.media.filter(e => !e.sha256);
+    for (let i = 0; i < todo.length; i++) { busy(true, `Calculando SHA-256… ${i + 1} de ${todo.length}`); todo[i].sha256 = await sha256(await todo[i].file.arrayBuffer()); if (i % 10 === 0) await tick(); }
+    busy(false); logLine(`SHA-256 calculado para ${todo.length} arquivo(s) de mídia.`); viewSources();
+  };
+  $('#invCsv').onclick = () => download('inventario.csv', toCSV([['tipo_registro', 'caminho', 'tamanho', 'modificado_em', 'sha256', 'manifesto_sha256', 'situacao_manifesto', 'mensagens_vinculadas'],
+    ...S.dbs.map(d => ['banco', d.path, d.size, new Date(d.mtime).toISOString(), d.sha256, d.manifest?.sha256 || '', d.manifest ? (d.manifest.sha256 === d.sha256 ? 'confere' : 'diverge') : '', '']),
+    ...S.media.map(e => ['midia', e.path, e.size, new Date(e.mtime).toISOString(), e.sha256 || '', e.manifest?.sha256 || '', e.manifest ? (e.sha256 ? (e.sha256 === e.manifest.sha256 ? 'confere' : 'diverge') : 'nao_calculado') : '', e.msgs.map(k => S.dbs[S.msgs[k].src].name + '#' + S.msgs[k].id).join(' ')])]));
+  $('#logTxt').onclick = () => download('log_processamento.txt', [`Visualizador Pericial WhatsApp v${VERSION}`, `Navegador: ${navigator.userAgent}`, `Pasta: ${S.rootName}`, `Fuso exibido: ${tzLabel()}`, ...S.dbs.map(d => `Banco: ${d.path} | ${d.size} bytes | SHA-256 ${d.sha256}`), '', ...S.log.map(l => `${l.at} [${l.level}] ${l.msg}`)].join('\r\n'));
+}
+</script>
+</body>
+</html>
